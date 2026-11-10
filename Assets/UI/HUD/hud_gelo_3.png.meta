@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: c9ff6f3d6d521a44f827917981b67b84
+guid: 3ac5e2271f18a0345a4fa3d3a1e1be8b
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -8480807450208464831
-    second: hud_congelamento_0_0
+      213: -9052551358751734899
+    second: hud_gelo_3_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -102,13 +102,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: hud_congelamento_0_0
+      name: hud_gelo_3_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 480
-        height: 270
+        width: 960
+        height: 540
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -117,8 +117,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 14096d9ae8e1e4a80800000000000000
-      internalID: -8480807450208464831
+      spriteID: d838f9e6080ee5280800000000000000
+      internalID: -9052551358751734899
       vertices: []
       indices: 
       edges: []

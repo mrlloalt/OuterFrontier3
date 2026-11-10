@@ -1934,12 +1934,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FreezeOverlay
   playerWarmth: {fileID: 290647567}
   stages:
-  - {fileID: 21300000, guid: c9ff6f3d6d521a44f827917981b67b84, type: 3}
-  - {fileID: 21300000, guid: 1e9258095b125b0499a2c49e7015b77c, type: 3}
-  - {fileID: 21300000, guid: 6988849f0160fdc4ea6c835381a0dea2, type: 3}
-  - {fileID: 21300000, guid: 2de127e7098dd634383694593ad2da9d, type: 3}
-  - {fileID: 21300000, guid: b0b945863e002be4d81d90f926d8ccf0, type: 3}
-  - {fileID: 21300000, guid: 4832b5b26c645a94793f38e95043862d, type: 3}
+  - {fileID: 21300000, guid: cb1802349ed6cae42a0f8e1a547b16bd, type: 3}
+  - {fileID: 21300000, guid: dcc1732d6e275784898633d2a398b1dd, type: 3}
+  - {fileID: 21300000, guid: ab53a181e500d5449a703be74d0e2cea, type: 3}
+  - {fileID: 21300000, guid: 3ac5e2271f18a0345a4fa3d3a1e1be8b, type: 3}
+  - {fileID: 21300000, guid: 63909b539aed7a84b98af85fe7f60ad5, type: 3}
+  - {fileID: 21300000, guid: cc625d56123cb254ba0629e8352cc101, type: 3}
+  - {fileID: 21300000, guid: 1ad8413cc20796c4f80001749650e963, type: 3}
+  - {fileID: 21300000, guid: ce356a18ac79807428119d669a30e980, type: 3}
   startAtWarmth: 0.6
   fullAtWarmth: 0.05
   maxAlpha: 1

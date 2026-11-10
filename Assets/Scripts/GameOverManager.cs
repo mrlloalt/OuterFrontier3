@@ -209,6 +209,7 @@ public class GameOverManager : MonoBehaviour
     {
         if (gameOverCoroutine != null) { StopCoroutine(gameOverCoroutine); gameOverCoroutine = null; }
         Time.timeScale = 1f;
+        if (BossEncounterManager.Instance != null) BossEncounterManager.Instance.CancelCurrentEncounter();
         HidingSpot.ResetHidingState();
         PlayerHunger.ResetSavedHunger();
         PlayerInventory.ResetAll();
@@ -227,6 +228,7 @@ public class GameOverManager : MonoBehaviour
     IEnumerator ReturnToMenuRoutine()
     {
         HidingSpot.ResetHidingState();
+        if (BossEncounterManager.Instance != null) BossEncounterManager.Instance.CancelCurrentEncounter();
         Time.timeScale = 1f;
         if (FadeManager.Instance != null && FadeManager.Instance.fadeImage != null)
         {

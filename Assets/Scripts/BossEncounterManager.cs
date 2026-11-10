@@ -22,7 +22,7 @@ public class BossEncounterManager : MonoBehaviour
     public float timeBeforeLeaving = 3f;
 
     [Header("Referências")]
-    public BossWarningOverlay warningUI; // <-- MUDANÇA AQUI
+    public BossWarningOverlay warningUI;
     public BossBreathingMinigame breathingMinigame;
     public Light fireLight;
 
@@ -33,6 +33,7 @@ public class BossEncounterManager : MonoBehaviour
     private bool encounterInProgress = false;
     public bool BossIsSearching { get; private set; } = false;
     private Coroutine randomEncounterCoroutine;
+    private Coroutine activeEncounterCoroutine; // NOVO: Rastreia a corrotina atual
 
     private bool IsPlayerInHouse() => SceneManager.GetActiveScene().name == "InHouse";
 
@@ -67,7 +68,7 @@ public class BossEncounterManager : MonoBehaviour
 
     void FindSceneReferences()
     {
-        warningUI = FindAnyObjectByType<BossWarningOverlay>(FindObjectsInactive.Include); // <-- MUDANÇA AQUI
+        warningUI = FindAnyObjectByType<BossWarningOverlay>(FindObjectsInactive.Include);
         breathingMinigame = FindAnyObjectByType<BossBreathingMinigame>(FindObjectsInactive.Include);
 
         fireLight = null;
@@ -109,7 +110,27 @@ public class BossEncounterManager : MonoBehaviour
     public void TriggerEncounter()
     {
         if (GameOverManager.IsGameOver || encounterInProgress || IsPlayerInHouse() || IsPlayerProtectedByFire()) return;
-        StartCoroutine(EncounterRoutine());
+
+        activeEncounterCoroutine = StartCoroutine(EncounterRoutine());
+    }
+
+    // NOVO: Função para matar a corrotina e limpar tudo
+    public void CancelCurrentEncounter()
+    {
+        if (activeEncounterCoroutine != null)
+        {
+            StopCoroutine(activeEncounterCoroutine);
+            activeEncounterCoroutine = null;
+        }
+
+        encounterInProgress = false;
+        BossIsSearching = false;
+
+        if (warningUI != null) warningUI.HideWarning();
+        if (breathingMinigame != null) breathingMinigame.StopMinigame();
+        if (boss != null) boss.SetActive(false);
+
+        Debug.Log("[BOSS] Encontro cancelado forçadamente.");
     }
 
     IEnumerator EncounterRoutine()
@@ -137,6 +158,7 @@ public class BossEncounterManager : MonoBehaviour
         else yield return StartCoroutine(BossSearchRoutine());
 
         encounterInProgress = false;
+        activeEncounterCoroutine = null;
     }
 
     IEnumerator BossSearchRoutine()
