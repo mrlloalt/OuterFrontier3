@@ -275,6 +275,8 @@ public static class SaveManager
 
         PlayerInventory inventory = Get<PlayerInventory>(player);
         if (inventory != null) inventory.ExportToSave(d);
+        /// Novo inv
+        ChestStorageManager.ExportToSave(d);
 
         CheckpointManager checkpoints = CheckpointManager.Instance;
         if (checkpoints != null && checkpoints.HasCheckpoint())
@@ -352,6 +354,9 @@ public static class SaveManager
             Time.timeScale = 1f;
             HidingSpot.ResetHidingState();
             PlayerInventory.ResetAll();
+            /// Novo inv
+            ChestStorageManager.ResetAll();
+            /// ================
             PlayerHunger.ResetSavedHunger();
             SceneManager.LoadScene(scene);
             return true;
@@ -465,6 +470,10 @@ public static class SaveManager
         // Inventario
         PlayerInventory inventory = Get<PlayerInventory>(player);
         if (inventory != null) inventory.ImportFromSave(d);
+        /// Novo inv
+        ChestStorageManager.ImportFromSave(d);
+        /// 
+
 
         // Checkpoint
         if (CheckpointManager.Instance != null)

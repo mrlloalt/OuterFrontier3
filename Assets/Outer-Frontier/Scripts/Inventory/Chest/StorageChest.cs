@@ -1,0 +1,103 @@
+using UnityEngine;
+
+[RequireComponent(typeof(Collider))]
+public class StorageChest : MonoBehaviour
+{
+    [Header("Identificação Única do Baú")]
+    [Tooltip("Ex: Bau_Cabana_01 (cada baú no jogo deve ter um ID diferente)")]
+    public string chestID = "Bau_Cabana_01";
+
+    [Header("Configuração")]
+    public int chestCapacity = 20;
+
+    public static bool IsChestOpen { get; private set; }
+    private static StorageChest activeChest;
+
+    private bool playerInRange;
+    private PlayerInventory playerInventory;
+    private PlayerMovement playerMovement;
+    private bool movementWasEnabled;
+
+    private void Awake()
+    {
+        Collider col = GetComponent<Collider>();
+        col.isTrigger = true;
+    }
+
+    private void Update()
+    {
+        if (PauseManager.IsPaused || CraftingNpc.IsMenuOpen || InventoryUI.IsOpen)
+            return;
+
+        if (IsChestOpen && activeChest == this && Input.GetKeyDown(KeyCode.Escape))
+        {
+            CloseChest();
+            return;
+        }
+
+        if (playerInRange && !IsChestOpen && KeyBindings.GetDown(GameAction.Interact))
+        {
+            OpenChest();
+        }
+    }
+
+    public void OpenChest()
+    {
+        if (playerInventory == null || IsChestOpen) return;
+
+        activeChest = this;
+        IsChestOpen = true;
+
+        if (playerMovement != null)
+        {
+            movementWasEnabled = playerMovement.enabled;
+            playerMovement.enabled = false;
+        }
+
+        if (InteractionUI.Instance != null)
+            InteractionUI.Instance.HidePrompt();
+
+        if (ChestUI.Instance != null)
+            ChestUI.Instance.Open(this, playerInventory);
+    }
+
+    public void CloseChest()
+    {
+        if (activeChest != this) return;
+
+        IsChestOpen = false;
+        activeChest = null;
+
+        if (playerMovement != null)
+            playerMovement.enabled = movementWasEnabled;
+
+        if (ChestUI.Instance != null)
+            ChestUI.Instance.Close();
+
+        if (playerInRange && InteractionUI.Instance != null)
+            InteractionUI.Instance.ShowPrompt(transform);
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (!other.CompareTag("Player")) return;
+        playerInRange = true;
+        playerInventory = other.GetComponentInParent<PlayerInventory>();
+        playerMovement = other.GetComponentInParent<PlayerMovement>();
+
+        if (!IsChestOpen && InteractionUI.Instance != null)
+            InteractionUI.Instance.ShowPrompt(transform);
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (!other.CompareTag("Player")) return;
+        playerInRange = false;
+
+        if (InteractionUI.Instance != null)
+            InteractionUI.Instance.HidePrompt();
+
+        if (IsChestOpen && activeChest == this)
+            CloseChest();
+    }
+}

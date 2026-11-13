@@ -72,12 +72,16 @@ public sealed class InventoryUI : MonoBehaviour
 
     private void Update()
     {
-        if (PauseManager.IsPaused || CraftingNpc.IsMenuOpen) return;
+        /// Novo inv
+        if (PauseManager.IsPaused || CraftingNpc.IsMenuOpen || StorageChest.IsChestOpen) return;
         if (KeyBindings.GetDown(GameAction.Inventory)) ToggleInventory();
+        //if (PauseManager.IsPaused || CraftingNpc.IsMenuOpen) return;
+        //if (KeyBindings.GetDown(GameAction.Inventory)) ToggleInventory();
     }
 
     public void ToggleInventory()
     {
+
         // Se a interface não foi construída (deu erro no prefab), não faz nada
         if (screenRoot == null) return;
 
@@ -209,6 +213,15 @@ public sealed class InventoryUI : MonoBehaviour
             InventorySlotView view = slot.GetComponent<InventorySlotView>();
             if (view != null) { view.Configure(this, slot.GetComponent<Image>()); slotViews.Add(view); }
         }
+        /// Novo inv
+        ItemContextMenu contextMenu = gameObject.AddComponent<ItemContextMenu>();
+        contextMenu.Initialize(runtimeUiRoot.transform, this, playerInventory);
+    }
+    /// Novo inv
+    public void ConsumeItemFromContext(ItemType item)
+    {
+        selectedItem = item;
+        UseSelectedItem();
     }
 
     private void BuildEquipmentHud()
@@ -317,10 +330,21 @@ public sealed class InventoryUI : MonoBehaviour
         if (useButton != null) useButton.gameObject.SetActive(false);
     }
 
-    private static string GetItemName(ItemType item) => item == ItemType.Key ? "Chaves" : Regex.Replace(item.ToString(), "([a-z])([A-Z])", "$1 $2");
+    private static string GetItemName(ItemType item)
+    {
+        var def = ItemDatabase.Get(item);
+        if (def != null && !string.IsNullOrWhiteSpace(def.displayName))
+            return def.displayName;
+
+        return item == ItemType.Key ? "Chaves" : Regex.Replace(item.ToString(), "([a-z])([A-Z])", "$1 $2");
+    }
 
     private string GetDefaultDescription(ItemType item)
     {
+        var def = ItemDatabase.Get(item);
+        if (def != null && !string.IsNullOrWhiteSpace(def.description))
+            return def.description;
+
         switch (item)
         {
             case ItemType.Battery: return "Uma bateria portátil. Pode ser usada para alimentar dispositivos e também é necessária em algumas receitas.";

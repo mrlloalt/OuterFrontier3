@@ -8,11 +8,13 @@ public sealed class InventorySlotView : MonoBehaviour, IPointerClickHandler, IBe
 {
     [Header("Elementos visuais configuráveis no prefab")]
     [SerializeField] private Image background;
+    [SerializeField] private Image iconImage;
     [SerializeField] private TextMeshProUGUI itemLabel;
     [SerializeField] private TextMeshProUGUI quantityLabel;
     [SerializeField] private TextMeshProUGUI numberLabel;
     [SerializeField] private Color selectedColor = new Color(0.48f, 0.32f, 0.17f, 1f);
     [SerializeField] private Color emptyColor = new Color(0.09f, 0.11f, 0.13f, 0.74f);
+
     private InventoryUI owner;
     private Color normalColor;
     private ItemType? item;
@@ -35,33 +37,101 @@ public sealed class InventorySlotView : MonoBehaviour, IPointerClickHandler, IBe
         if (background == null) background = image;
         if (background != null) normalColor = background.color;
         isEquipmentSlot = equipmentSlot;
+
+        EnsureIconImage();
+
         slotCanvasGroup = GetComponent<CanvasGroup>();
         if (slotCanvasGroup == null) slotCanvasGroup = gameObject.AddComponent<CanvasGroup>();
         slotCanvasGroup.blocksRaycasts = true;
         slotCanvasGroup.interactable = true;
+
         if (background != null) background.raycastTarget = true;
+        if (iconImage != null) iconImage.raycastTarget = false;
         if (itemLabel != null) itemLabel.raycastTarget = false;
         if (quantityLabel != null) quantityLabel.raycastTarget = false;
         if (numberLabel != null) numberLabel.raycastTarget = false;
-        if (background == null || itemLabel == null || quantityLabel == null)
-            Debug.LogError("O prefab do slot precisa referenciar Background, ItemLabel e QuantityLabel.", this);
+
         if (numberLabel != null) numberLabel.text = equipmentNumber.ToString();
+    }
+
+    private void EnsureIconImage()
+    {
+        if (iconImage != null) return;
+
+        Transform existing = transform.Find("ItemIcon");
+        if (existing != null)
+        {
+            iconImage = existing.GetComponent<Image>();
+            return;
+        }
+
+        GameObject iconGO = new GameObject("ItemIcon", typeof(RectTransform), typeof(Image));
+        iconGO.transform.SetParent(transform, false);
+        iconGO.transform.SetSiblingIndex(1); // Fica acima do fundo e abaixo dos textos
+
+        RectTransform rt = iconGO.GetComponent<RectTransform>();
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = new Vector2(10f, 10f);
+        rt.offsetMax = new Vector2(-10f, -10f);
+
+        iconImage = iconGO.GetComponent<Image>();
+        iconImage.preserveAspect = true;
+        iconImage.raycastTarget = false;
+        iconImage.enabled = false;
     }
 
     public void SetItem(ItemType type, int count, string displayName, int slotIndex, bool selected)
     {
-        item = type; index = slotIndex; itemLabel.text = displayName; quantityLabel.text = "× " + count;
+        EnsureIconImage();
+        item = type;
+        index = slotIndex;
+
+        var def = ItemDatabase.Get(type);
+        Sprite sprite = def != null ? def.icon : null;
+        string finalName = (def != null && !string.IsNullOrWhiteSpace(def.displayName)) ? def.displayName : displayName;
+
+        if (sprite != null && iconImage != null)
+        {
+            iconImage.sprite = sprite;
+            iconImage.enabled = true;
+            itemLabel.text = ""; // Esconde o texto quando há ícone 2D
+        }
+        else
+        {
+            if (iconImage != null) iconImage.enabled = false;
+            itemLabel.text = finalName; // Mostra texto caso o ícone ainda não tenha sido cadastrado
+        }
+
+        quantityLabel.text = "× " + count;
         background.color = selected ? selectedColor : normalColor;
     }
 
     public void SetEmpty(int slotIndex, string emptyLabel = "")
     {
-        item = null; index = slotIndex; itemLabel.text = emptyLabel; quantityLabel.text = ""; background.color = emptyColor;
+        EnsureIconImage();
+        item = null;
+        index = slotIndex;
+        if (iconImage != null)
+        {
+            iconImage.sprite = null;
+            iconImage.enabled = false;
+        }
+        itemLabel.text = emptyLabel;
+        quantityLabel.text = "";
+        background.color = emptyColor;
     }
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (item.HasValue && owner != null) owner.SelectItem(item.Value);
+        if (!item.HasValue || owner == null) return;
+
+        owner.SelectItem(item.Value);
+
+        if (eventData.button == PointerEventData.InputButton.Right && ItemContextMenu.Instance != null)
+        {
+            ItemContextMenu.Instance.Show(this, eventData.position);
+        }
     }
 
     public void OnBeginDrag(PointerEventData eventData)
@@ -72,7 +142,9 @@ public sealed class InventorySlotView : MonoBehaviour, IPointerClickHandler, IBe
         background.color = new Color(colorBeforeDrag.r, colorBeforeDrag.g, colorBeforeDrag.b, 0.45f);
         CreateDragVisual(eventData);
     }
+
     public void OnDrag(PointerEventData eventData) { UpdateDragVisualPosition(eventData); }
+
     public void OnEndDrag(PointerEventData eventData)
     {
         if (item.HasValue) background.color = colorBeforeDrag;
