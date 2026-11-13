@@ -19,6 +19,15 @@ public class SaveEquippedEntry
 }
 
 [Serializable]
+
+/// Novo inv
+/// [Serializable]
+public class SaveChestEntry
+{
+    public string chestID;
+    public List<SaveItemEntry> items = new List<SaveItemEntry>();
+}
+///  ================================================================
 public class SaveData
 {
     public int version = 1;
@@ -55,4 +64,8 @@ public class SaveData
 
     // Itens do cenario que ja foram coletados
     public List<string> collectedItems = new List<string>();
+
+    /// Novo inv
+    // Baús de armazenamento
+    public List<SaveChestEntry> chests = new List<SaveChestEntry>();
 }
