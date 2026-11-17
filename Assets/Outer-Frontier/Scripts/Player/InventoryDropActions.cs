@@ -1,4 +1,3 @@
-/// Novo inv
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -48,7 +47,6 @@ public partial class PlayerInventory
 
     private void SpawnDroppedItem(ItemType item, int amount)
     {
-
         var def = ItemDatabase.Get(item);
         GameObject prefabToSpawn = (def != null && def.worldDropPrefab != null) ? def.worldDropPrefab : defaultDropPrefab;
 
@@ -75,10 +73,9 @@ public partial class PlayerInventory
         {
             droppedObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
             droppedObj.transform.position = dropPos;
-            droppedObj.transform.localScale = Vector3.one * defaultDropScale; // Tamanho ideal na escala do mapa
+            droppedObj.transform.localScale = Vector3.one * defaultDropScale;
         }
 
-        // Ignora empurrão físico entre o Player e o item dropado
         Collider playerCol = GetComponentInChildren<Collider>();
         Collider itemSolidCol = droppedObj.GetComponent<Collider>();
         if (playerCol != null && itemSolidCol != null)
@@ -93,40 +90,37 @@ public partial class PlayerInventory
         rb.angularDamping = 5f;
         rb.AddForce(transform.forward * 120f + Vector3.up * 50f, ForceMode.Impulse);
 
-        // Trigger grande ao redor do item para facilitar a coleta
         SphereCollider pickupTrigger = droppedObj.AddComponent<SphereCollider>();
         pickupTrigger.isTrigger = true;
         pickupTrigger.radius = 2.2f;
 
-        PickableItem pickable = droppedObj.GetComponent<PickableItem>();
-        if (pickable == null) pickable = droppedObj.AddComponent<PickableItem>();
-        pickable.itemType = item;
+        CollectableItem collectable = droppedObj.GetComponent<CollectableItem>();
+        if (collectable == null) collectable = droppedObj.AddComponent<CollectableItem>();
 
-        var flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-        string[] possibleNames = { "amount", "quantity", "count", "value" };
-        foreach (string fieldName in possibleNames)
-        {
-            var field = typeof(PickableItem).GetField(fieldName, flags);
-            if (field != null)
-            {
-                if (field.FieldType == typeof(int)) { field.SetValue(pickable, amount); break; }
-                if (field.FieldType == typeof(float)) { field.SetValue(pickable, (float)amount); break; }
-            }
-        }
+        collectable.itemType = item;
+        collectable.quantity = amount;
+        collectable.effectType = CollectableItem.ItemEffectType.Nenhum;
     }
 
-    public bool EquipFromBackpackToFirstFreeSlot(ItemType item)
+    // MUDANÇA AQUI: Retorna o índice do slot, ou -1 se não achou
+    public int EquipFromBackpackToFirstFreeSlot(ItemType item)
     {
+        // Procura pilha existente com espaço
         for (int i = 0; i < EquipmentSlotCount; i++)
         {
             if (equippedItems[i] == item && equippedQuantities[i] < GetEquipmentStackLimit(item))
-                return TrySetEquippedItem(i, item);
+            {
+                if (TrySetEquippedItem(i, item)) return i;
+            }
         }
+        // Procura slot vazio
         for (int i = 0; i < EquipmentSlotCount; i++)
         {
             if (!equippedItems[i].HasValue)
-                return TrySetEquippedItem(i, item);
+            {
+                if (TrySetEquippedItem(i, item)) return i;
+            }
         }
-        return false;
+        return -1;
     }
 }

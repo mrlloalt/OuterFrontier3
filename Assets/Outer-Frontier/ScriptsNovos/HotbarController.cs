@@ -22,7 +22,7 @@ public class HotbarController : MonoBehaviour
 
     int selectedIndex = -1;
     PlayerSanity playerSanity;
-    PlayerWarmth playerWarmth; // NOVO
+    PlayerWarmth playerWarmth;
 
     void Awake()
     {
@@ -30,7 +30,7 @@ public class HotbarController : MonoBehaviour
         if (flashlight == null) flashlight = GetComponent<Flashlight>();
         if (hud == null) hud = FindFirstObjectByType<GameplayHUD>();
         playerSanity = GetComponent<PlayerSanity>();
-        playerWarmth = GetComponent<PlayerWarmth>(); // NOVO
+        playerWarmth = GetComponent<PlayerWarmth>();
 
         while (slots.Count < PlayerInventory.EquipmentSlotCount)
             slots.Add(null);
@@ -40,15 +40,29 @@ public class HotbarController : MonoBehaviour
 
     void OnEnable()
     {
-        if (inventory != null) inventory.OnInventoryChanged += SyncFromInventory;
+        if (inventory != null)
+        {
+            inventory.OnInventoryChanged += SyncFromInventory;
+            inventory.OnItemAutoEquipped += HandleItemAutoEquipped; // NOVO
+        }
     }
 
     void OnDisable()
     {
-        if (inventory != null) inventory.OnInventoryChanged -= SyncFromInventory;
+        if (inventory != null)
+        {
+            inventory.OnInventoryChanged -= SyncFromInventory;
+            inventory.OnItemAutoEquipped -= HandleItemAutoEquipped; // NOVO
+        }
     }
 
     void Start() { SyncFromInventory(); }
+
+    // NOVO: Muda a seleção quando um item é equipado automaticamente
+    void HandleItemAutoEquipped(int slotIndex)
+    {
+        SelectSlot(slotIndex);
+    }
 
     void Update()
     {
@@ -161,7 +175,6 @@ public class HotbarController : MonoBehaviour
                 }
                 break;
 
-            // NOVO CASE DA JAQUETA AQUI:
             case ItemType.Jacket:
                 if (playerWarmth != null && inventory != null)
                 {
@@ -169,7 +182,31 @@ public class HotbarController : MonoBehaviour
                     {
                         playerWarmth.hasJacket = true;
                         Debug.Log("[HOTBAR] Jaqueta equipada! Perda de calor reduzida.");
-                        // Opcional: Tocar um som de "vestir roupa" aqui
+                    }
+                }
+                break;
+
+            // NOVO: Bebida Quente
+            case ItemType.WarmDrink:
+                if (playerWarmth != null && inventory != null)
+                {
+                    if (inventory.TryConsumeEquippedItem(selectedIndex))
+                    {
+                        playerWarmth.currentWarmth = Mathf.Min(playerWarmth.currentWarmth + 50f, playerWarmth.maxWarmth);
+                        Debug.Log("[HOTBAR] Bebida quente usada.");
+                    }
+                }
+                break;
+
+            // NOVO: Cilindro de Oxigênio
+            case ItemType.OxygenTank:
+                var oxygen = GetComponent<PlayerOxygen>();
+                if (oxygen != null && inventory != null)
+                {
+                    if (inventory.TryConsumeEquippedItem(selectedIndex))
+                    {
+                        oxygen.RestoreOxygen(50f);
+                        Debug.Log("[HOTBAR] Oxigênio recarregado.");
                     }
                 }
                 break;

@@ -11,6 +11,7 @@ public class PlayerMovement : MonoBehaviour
     public float jumpForce = 6f;
     public LayerMask groundLayer;
     public float groundCheckDistance = 0.2f;
+    public float groundCheckRadius = 0.3f;
 
     [Header("Câmera")]
     public Transform cameraTransform;
@@ -27,8 +28,6 @@ public class PlayerMovement : MonoBehaviour
     public float staminaDrainRate = 15f;
     public float staminaRegenRate = 10f;
     public float regenDelay = 1.5f;
-
-    [Header("Regras de Estamina")]
     [Range(0f, 1f)] public float minStaminaToRunPercent = 0.5f;
 
     public bool IsExhausted { get; private set; } = false;
@@ -66,7 +65,10 @@ public class PlayerMovement : MonoBehaviour
         HandleStamina();
 
         if (KeyBindings.GetDown(GameAction.Jump) && isGrounded)
+        {
+            rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
             rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+        }
     }
 
     void HandleInput()
@@ -95,7 +97,6 @@ public class PlayerMovement : MonoBehaviour
         }
         else moveDirection = Vector3.zero;
 
-        // AQUI: Velocidade baseada apenas em correr ou andar
         currentSpeed = isRunning ? runSpeed : walkSpeed;
     }
 
@@ -143,13 +144,24 @@ public class PlayerMovement : MonoBehaviour
         if (moveDirection.magnitude >= 0.1f)
         {
             Vector3 targetVelocity = moveDirection * currentSpeed;
-            rb.linearVelocity = new Vector3(targetVelocity.x, rb.linearVelocity.y, targetVelocity.z);
+
+            float currentYVelocity = rb.linearVelocity.y;
+
+            // TRAVA ANTI-FOGUETE: Se não está no chão e a velocidade pra cima for maior que a do pulo, segura.
+            if (!isGrounded && currentYVelocity > jumpForce)
+            {
+                currentYVelocity = jumpForce;
+            }
+
+            rb.linearVelocity = new Vector3(targetVelocity.x, currentYVelocity, targetVelocity.z);
             transform.rotation = Quaternion.Slerp(transform.rotation, LookRotationSmooth(moveDirection), rotationSpeed * Time.deltaTime);
         }
-        else rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
+        else
+        {
+            rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
+        }
     }
 
-    // Helper para manter o Slerp limpo
     Quaternion LookRotationSmooth(Vector3 dir) => Quaternion.LookRotation(dir);
 
     void UpdateAnimator()
@@ -159,5 +171,12 @@ public class PlayerMovement : MonoBehaviour
         animator.SetFloat("Speed", animationSpeed);
     }
 
-    void CheckGrounded() { isGrounded = Physics.Raycast(transform.position, Vector3.down, groundCheckDistance + 0.1f, groundLayer); }
+    void CheckGrounded()
+    {
+        isGrounded = Physics.CheckSphere(
+            transform.position + Vector3.down * (groundCheckDistance * 100f), // Multipliquei por 100 por causa da sua escala gigante
+            groundCheckRadius * 100f, // Multipliquei por 100 por causa da sua escala
+            groundLayer
+        );
+    }
 }
