@@ -8,7 +8,7 @@ using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
 [RequireComponent(typeof(Collider))]
-public sealed class CraftingNpc : MonoBehaviour
+public sealed class CraftingNpc : MonoBehaviour, IInteractable
 {
     private sealed class Recipe
     {
@@ -40,40 +40,25 @@ public sealed class CraftingNpc : MonoBehaviour
 
     private static readonly Recipe[] Recipes =
     {
-        new Recipe("Sopa de cogumelo", ItemType.SopaDeCogumelo, 1,
-            ItemType.FungoComum, 2, ItemType.AguaPotavel, 1),
-        new Recipe("Carne cozida", ItemType.CarneCozida, 1,
-            ItemType.CarneCrua, 1, ItemType.Wood, 1),
-        new Recipe("Substancia calmante", ItemType.SubistanciaCalmante, 1,
-            ItemType.FungoLunaSonos, 1, ItemType.Frasco, 1),
-        new Recipe("Comunicador", ItemType.Comunicador, 1,
-            ItemType.Componentes, 2, ItemType.FiosDeCobre, 1, ItemType.Battery, 1),
-        new Recipe("Garrafa termica", ItemType.GarrafaTermica, 1,
-            ItemType.Vidro, 2, ItemType.Tecido, 1, ItemType.Fio, 1),
-        new Recipe("Cilindro de oxigenio", ItemType.CilindroDeOxigenio, 1,
-            ItemType.Ferro, 2, ItemType.Componentes, 1, ItemType.FiosDeCobre, 1)
+        new Recipe("Sopa de cogumelo", ItemType.SopaDeCogumelo, 1, ItemType.FungoComum, 2, ItemType.AguaPotavel, 1),
+        new Recipe("Carne cozida", ItemType.CarneCozida, 1, ItemType.CarneCrua, 1, ItemType.Wood, 1),
+        new Recipe("Substancia calmante", ItemType.SubistanciaCalmante, 1, ItemType.FungoLunaSonos, 1, ItemType.Frasco, 1),
+        new Recipe("Comunicador", ItemType.Comunicador, 1, ItemType.Componentes, 2, ItemType.FiosDeCobre, 1, ItemType.Battery, 1),
+        new Recipe("Garrafa termica", ItemType.GarrafaTermica, 1, ItemType.Vidro, 2, ItemType.Tecido, 1, ItemType.Fio, 1),
+        new Recipe("Cilindro de oxigenio", ItemType.CilindroDeOxigenio, 1, ItemType.Ferro, 2, ItemType.Componentes, 1, ItemType.FiosDeCobre, 1)
     };
 
     private static readonly Dictionary<ItemType, string> ItemNames = new Dictionary<ItemType, string>
     {
-        { ItemType.FungoComum, "Fungo comum" },
-        { ItemType.FungoLunaSonos, "Fungo Luna-Sonos" },
-        { ItemType.AguaPotavel, "Agua potavel" },
-        { ItemType.CarneCrua, "Carne crua" },
-        { ItemType.Wood, "Madeira" },
-        { ItemType.Frasco, "Frasco" },
-        { ItemType.Componentes, "Componentes" },
-        { ItemType.FiosDeCobre, "Fios de cobre" },
-        { ItemType.Battery, "Bateria" },
-        { ItemType.Vidro, "Vidro" },
-        { ItemType.Tecido, "Tecido" },
-        { ItemType.Fio, "Fio" },
-        { ItemType.Ferro, "Ferro" },
-        { ItemType.SopaDeCogumelo, "Sopa de cogumelo" },
-        { ItemType.CarneCozida, "Carne cozida" },
-        { ItemType.SubistanciaCalmante, "Substancia calmante" },
-        { ItemType.Comunicador, "Comunicador" },
-        { ItemType.GarrafaTermica, "Garrafa termica" },
+        { ItemType.FungoComum, "Fungo comum" }, { ItemType.FungoLunaSonos, "Fungo Luna-Sonos" },
+        { ItemType.AguaPotavel, "Agua potavel" }, { ItemType.CarneCrua, "Carne crua" },
+        { ItemType.Wood, "Madeira" }, { ItemType.Frasco, "Frasco" },
+        { ItemType.Componentes, "Componentes" }, { ItemType.FiosDeCobre, "Fios de cobre" },
+        { ItemType.Battery, "Bateria" }, { ItemType.Vidro, "Vidro" },
+        { ItemType.Tecido, "Tecido" }, { ItemType.Fio, "Fio" },
+        { ItemType.Ferro, "Ferro" }, { ItemType.SopaDeCogumelo, "Sopa de cogumelo" },
+        { ItemType.CarneCozida, "Carne cozida" }, { ItemType.SubistanciaCalmante, "Substancia calmante" },
+        { ItemType.Comunicador, "Comunicador" }, { ItemType.GarrafaTermica, "Garrafa termica" },
         { ItemType.CilindroDeOxigenio, "Cilindro de oxigenio" }
     };
 
@@ -113,34 +98,25 @@ public sealed class CraftingNpc : MonoBehaviour
         ScheduleNpc(SceneManager.GetActiveScene());
     }
 
-    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        ScheduleNpc(scene);
-    }
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) { ScheduleNpc(scene); }
 
     private static void ScheduleNpc(Scene scene)
     {
-        if (SceneLoader.Instance != null)
-            SceneLoader.Instance.StartCoroutine(SpawnAfterSceneLoad(scene));
-        else
-            EnsureNpc(scene);
+        if (SceneLoader.Instance != null) SceneLoader.Instance.StartCoroutine(SpawnAfterSceneLoad(scene));
+        else EnsureNpc(scene);
     }
 
     private static IEnumerator SpawnAfterSceneLoad(Scene scene)
     {
         yield return null;
-        if (SceneManager.GetActiveScene().handle == scene.handle)
-            EnsureNpc(scene);
+        if (SceneManager.GetActiveScene().handle == scene.handle) EnsureNpc(scene);
     }
 
     private static void EnsureNpc(Scene scene)
     {
-        if (scene.name != "InHouse")
-            return;
-
+        if (scene.name != "InHouse") return;
         GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player == null || player.GetComponentInParent<PlayerInventory>() == null)
-            return;
+        if (player == null || player.GetComponentInParent<PlayerInventory>() == null) return;
 
         CraftingNpc existingNpc = FindAnyObjectByType<CraftingNpc>();
         GameObject npc = existingNpc != null ? existingNpc.gameObject : new GameObject("Cabin Crafting NPC");
@@ -148,16 +124,13 @@ public sealed class CraftingNpc : MonoBehaviour
         Vector3 anchorPosition = spawnPoint != null ? spawnPoint.transform.position : player.transform.position;
         Vector3 right = spawnPoint != null ? spawnPoint.transform.right : player.transform.right;
         right.y = 0f;
-        if (right.sqrMagnitude < 0.001f)
-            right = Vector3.right;
+        if (right.sqrMagnitude < 0.001f) right = Vector3.right;
         npc.transform.position = anchorPosition + right.normalized * 1250f;
         Vector3 direction = player.transform.position - npc.transform.position;
         direction.y = 0f;
-        if (direction.sqrMagnitude > 0.001f)
-            npc.transform.rotation = Quaternion.LookRotation(direction);
+        if (direction.sqrMagnitude > 0.001f) npc.transform.rotation = Quaternion.LookRotation(direction);
 
-        if (existingNpc != null)
-            return;
+        if (existingNpc != null) return;
 
         Rigidbody body = npc.AddComponent<Rigidbody>();
         body.isKinematic = true;
@@ -183,9 +156,15 @@ public sealed class CraftingNpc : MonoBehaviour
 
         if (transform.childCount == 0)
         {
-            if (!CreateGrandpaVisual())
-                CreateFallbackVisual();
+            if (!CreateGrandpaVisual()) CreateFallbackVisual();
         }
+    }
+
+    public Transform GetInteractionTransform() => transform;
+
+    public string GetInteractionName()
+    {
+        return "Conversar";
     }
 
     private bool CreateGrandpaVisual()
@@ -196,11 +175,7 @@ public sealed class CraftingNpc : MonoBehaviour
             grandpaPrefabLoaded = true;
         }
 
-        if (grandpaPrefab == null)
-        {
-            Debug.LogWarning("Modelo do NPC nao carregado em Resources/Models/Grandpa/Grandpa.fbx; usando visual substituto.", this);
-            return false;
-        }
+        if (grandpaPrefab == null) return false;
 
         GameObject model = Instantiate(grandpaPrefab, transform);
         model.name = "GrandpaModel";
@@ -212,7 +187,6 @@ public sealed class CraftingNpc : MonoBehaviour
         if (renderers.Length == 0)
         {
             Destroy(model);
-            Debug.LogWarning("O arquivo Grandpa.fbx nao contem renderers visiveis; usando visual substituto.", this);
             return false;
         }
 
@@ -220,16 +194,12 @@ public sealed class CraftingNpc : MonoBehaviour
         if (modelBounds.size.y <= 0.001f)
         {
             Destroy(model);
-            Debug.LogWarning("Nao foi possivel medir a altura do Grandpa.fbx; usando visual substituto.", this);
             return false;
         }
 
         float scale = GrandpaTargetHeight / modelBounds.size.y;
         model.transform.localScale = Vector3.one * scale;
-        model.transform.localPosition = new Vector3(
-            -modelBounds.center.x * scale,
-            -modelBounds.min.y * scale,
-            -modelBounds.center.z * scale);
+        model.transform.localPosition = new Vector3(-modelBounds.center.x * scale, -modelBounds.min.y * scale, -modelBounds.center.z * scale);
         return true;
     }
 
@@ -245,10 +215,7 @@ public sealed class CraftingNpc : MonoBehaviour
             Vector3 max = worldBounds.max;
             for (int corner = 0; corner < 8; corner++)
             {
-                Vector3 worldCorner = new Vector3(
-                    (corner & 1) == 0 ? min.x : max.x,
-                    (corner & 2) == 0 ? min.y : max.y,
-                    (corner & 4) == 0 ? min.z : max.z);
+                Vector3 worldCorner = new Vector3((corner & 1) == 0 ? min.x : max.x, (corner & 2) == 0 ? min.y : max.y, (corner & 4) == 0 ? min.z : max.z);
                 Vector3 localCorner = modelRoot.InverseTransformPoint(worldCorner);
                 if (!hasBounds)
                 {
@@ -261,24 +228,18 @@ public sealed class CraftingNpc : MonoBehaviour
                 }
             }
         }
-
         return combinedBounds;
     }
 
     private void CreateFallbackVisual()
     {
-        CreatePrimitivePart("Body", PrimitiveType.Capsule, new Vector3(0f, 500f, 0f),
-            new Vector3(280f, 450f, 230f), new Color(0.32f, 0.24f, 0.17f));
-        CreatePrimitivePart("Head", PrimitiveType.Sphere, new Vector3(0f, 1030f, 0f),
-            new Vector3(250f, 250f, 250f), new Color(0.76f, 0.59f, 0.42f));
-        CreatePrimitivePart("Left Arm", PrimitiveType.Capsule, new Vector3(-330f, 510f, 0f),
-            new Vector3(120f, 310f, 120f), new Color(0.32f, 0.24f, 0.17f));
-        CreatePrimitivePart("Right Arm", PrimitiveType.Capsule, new Vector3(330f, 510f, 0f),
-            new Vector3(120f, 310f, 120f), new Color(0.32f, 0.24f, 0.17f));
+        CreatePrimitivePart("Body", PrimitiveType.Capsule, new Vector3(0f, 500f, 0f), new Vector3(280f, 450f, 230f), new Color(0.32f, 0.24f, 0.17f));
+        CreatePrimitivePart("Head", PrimitiveType.Sphere, new Vector3(0f, 1030f, 0f), new Vector3(250f, 250f, 250f), new Color(0.76f, 0.59f, 0.42f));
+        CreatePrimitivePart("Left Arm", PrimitiveType.Capsule, new Vector3(-330f, 510f, 0f), new Vector3(120f, 310f, 120f), new Color(0.32f, 0.24f, 0.17f));
+        CreatePrimitivePart("Right Arm", PrimitiveType.Capsule, new Vector3(330f, 510f, 0f), new Vector3(120f, 310f, 120f), new Color(0.32f, 0.24f, 0.17f));
     }
 
-    private void CreatePrimitivePart(string partName, PrimitiveType primitive, Vector3 position,
-        Vector3 scale, Color color)
+    private void CreatePrimitivePart(string partName, PrimitiveType primitive, Vector3 position, Vector3 scale, Color color)
     {
         GameObject part = GameObject.CreatePrimitive(primitive);
         part.name = partName;
@@ -296,8 +257,7 @@ public sealed class CraftingNpc : MonoBehaviour
                 if (shader == null) shader = Shader.Find("Standard");
                 if (shader != null) npcMaterial = new Material(shader);
             }
-            if (npcMaterial == null)
-                return;
+            if (npcMaterial == null) return;
 
             renderer.sharedMaterial = npcMaterial;
             var properties = new MaterialPropertyBlock();
@@ -310,76 +270,68 @@ public sealed class CraftingNpc : MonoBehaviour
 
     private void Update()
     {
-        if (PauseManager.IsPaused)
-            return;
+        if (PauseManager.IsPaused) return;
 
         if (IsMenuOpen && activeNpc == this && Input.GetKeyDown(KeyCode.Escape))
         {
             lastEscapeCloseFrame = Time.frameCount;
             CloseMenu();
-            return;
         }
+    }
 
-        if (playerNearby && !IsMenuOpen && KeyBindings.GetDown(GameAction.Interact))
+    public void Interact()
+    {
+        if (playerNearby && !IsMenuOpen)
+        {
             OpenMenu();
+        }
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!other.CompareTag("Player"))
-            return;
+        if (!other.CompareTag("Player")) return;
 
         playerInventory = other.GetComponentInParent<PlayerInventory>();
         playerMovement = other.GetComponentInParent<PlayerMovement>();
         playerNearby = playerInventory != null;
-        SetPrompt(playerNearby);
+
+        if (playerNearby && InteractionUI.Instance != null)
+        {
+            InteractionUI.Instance.AddNearby(this);
+        }
     }
 
     private void OnTriggerExit(Collider other)
     {
-        if (!other.CompareTag("Player"))
-            return;
+        if (!other.CompareTag("Player")) return;
 
         playerNearby = false;
-        SetPrompt(false);
-        if (IsMenuOpen && activeNpc == this)
-            CloseMenu();
+        if (InteractionUI.Instance != null) InteractionUI.Instance.RemoveNearby(this);
+
+        if (IsMenuOpen && activeNpc == this) CloseMenu();
     }
 
     private void OnDestroy()
     {
         IsMenuOpen = false;
-        if (activeNpc == this)
-            CloseMenu();
-        if (canvasObject != null)
-            Destroy(canvasObject);
-    }
-
-    private void SetPrompt(bool visible)
-    {
-        if (InteractionUI.Instance != null)
-        {
-            if (visible) InteractionUI.Instance.ShowPrompt(transform);
-            else InteractionUI.Instance.HidePrompt();
-        }
+        if (activeNpc == this) CloseMenu();
+        if (canvasObject != null) Destroy(canvasObject);
     }
 
     private void OpenMenu()
     {
-        if (playerInventory == null || IsMenuOpen)
-            return;
+        if (playerInventory == null || IsMenuOpen) return;
 
         activeNpc = this;
         IsMenuOpen = true;
+
         if (playerMovement != null)
         {
             playerMovementWasEnabled = playerMovement.enabled;
             playerMovement.enabled = false;
         }
 
-        Rigidbody playerBody = playerMovement != null
-            ? playerMovement.GetComponent<Rigidbody>()
-            : playerInventory.GetComponent<Rigidbody>();
+        Rigidbody playerBody = playerMovement != null ? playerMovement.GetComponent<Rigidbody>() : playerInventory.GetComponent<Rigidbody>();
         if (playerBody != null)
         {
             playerBody.linearVelocity = Vector3.zero;
@@ -390,35 +342,29 @@ public sealed class CraftingNpc : MonoBehaviour
         {
             IsMenuOpen = false;
             activeNpc = null;
-            if (playerMovement != null)
-                playerMovement.enabled = playerMovementWasEnabled;
+            if (playerMovement != null) playerMovement.enabled = playerMovementWasEnabled;
             return;
         }
 
         ShowHome();
         canvasObject.SetActive(true);
-        SetPrompt(false);
+        if (InteractionUI.Instance != null) InteractionUI.Instance.HidePrompt();
     }
 
     private void CloseMenu()
     {
-        if (activeNpc != this)
-            return;
+        if (activeNpc != this) return;
 
         IsMenuOpen = false;
         activeNpc = null;
-        if (playerMovement != null)
-            playerMovement.enabled = playerMovementWasEnabled;
-        if (canvasObject != null)
-            canvasObject.SetActive(false);
-        if (playerNearby)
-            SetPrompt(true);
+
+        if (playerMovement != null) playerMovement.enabled = playerMovementWasEnabled;
+        if (canvasObject != null) canvasObject.SetActive(false);
     }
 
     private bool BuildInterface()
     {
-        if (canvasObject != null)
-            return true;
+        if (canvasObject != null) return true;
 
         if (!craftingUiPrefabLoaded)
         {
@@ -426,11 +372,7 @@ public sealed class CraftingNpc : MonoBehaviour
             craftingUiPrefabLoaded = true;
         }
 
-        if (craftingUiPrefab == null)
-        {
-            Debug.LogError("Prefab da interface nao encontrado em Assets/Resources/UI/CraftingNpcUI.prefab.", this);
-            return false;
-        }
+        if (craftingUiPrefab == null) return false;
 
         canvasObject = Instantiate(craftingUiPrefab);
         canvasObject.name = "CraftingNpcCanvas";
@@ -440,7 +382,6 @@ public sealed class CraftingNpc : MonoBehaviour
         Transform panelTransform = canvasObject.transform.Find("Panel");
         if (panelTransform == null)
         {
-            Debug.LogError("O prefab CraftingNpcUI precisa ter um objeto chamado Panel.", this);
             Destroy(canvasObject);
             canvasObject = null;
             return false;
@@ -453,10 +394,8 @@ public sealed class CraftingNpc : MonoBehaviour
         recipeDetailsText = panelTransform.Find("Screens/RecipeDetailsPanel/Ingredients")?.GetComponent<TextMeshProUGUI>();
         recipeCraftButton = panelTransform.Find("Screens/RecipeDetailsPanel/CraftButton")?.GetComponent<Button>();
 
-        if (homePanel == null || recipesPanel == null || recipeDetailsPanel == null ||
-            messageText == null || recipeDetailsText == null || recipeCraftButton == null)
+        if (homePanel == null || recipesPanel == null || recipeDetailsPanel == null || messageText == null || recipeDetailsText == null || recipeCraftButton == null)
         {
-            Debug.LogError("O prefab CraftingNpcUI esta incompleto. Confira os nomes dos tres paineis, Message, Ingredients e CraftButton.", this);
             Destroy(canvasObject);
             canvasObject = null;
             return false;
@@ -466,9 +405,9 @@ public sealed class CraftingNpc : MonoBehaviour
         Button exitButton = panelTransform.Find("Screens/HomePanel/ExitButton")?.GetComponent<Button>();
         Button recipeBackButton = panelTransform.Find("Screens/RecipesPanel/BackButton")?.GetComponent<Button>();
         Button detailsBackButton = panelTransform.Find("Screens/RecipeDetailsPanel/BackButton")?.GetComponent<Button>();
+
         if (craftButton == null || exitButton == null || recipeBackButton == null || detailsBackButton == null)
         {
-            Debug.LogError("O prefab CraftingNpcUI esta sem um dos botoes de navegacao esperados.", this);
             Destroy(canvasObject);
             canvasObject = null;
             return false;
@@ -482,11 +421,11 @@ public sealed class CraftingNpc : MonoBehaviour
 
         if (!BuildRecipeList(panelTransform))
         {
-            Debug.LogError("O prefab CraftingNpcUI precisa ter RecipeButton_0 como modelo de receita.", this);
             Destroy(canvasObject);
             canvasObject = null;
             return false;
         }
+
         for (int i = 0; i < recipeButtons.Count; i++)
         {
             int recipeIndex = i;
@@ -510,8 +449,7 @@ public sealed class CraftingNpc : MonoBehaviour
         {
             Recipe recipe = activeRecipes[i];
             TextMeshProUGUI label = recipeButtons[i].transform.Find("Label")?.GetComponent<TextMeshProUGUI>();
-            if (label != null)
-                label.text = DescribeRecipe(recipe);
+            if (label != null) label.text = DescribeRecipe(recipe);
         }
     }
 
@@ -525,8 +463,7 @@ public sealed class CraftingNpc : MonoBehaviour
         bool available = playerInventory != null && playerInventory.HasItems(recipe.Ingredients);
         recipeCraftButton.interactable = available;
         TextMeshProUGUI craftLabel = recipeCraftButton.transform.Find("Label")?.GetComponent<TextMeshProUGUI>();
-        if (craftLabel != null)
-            craftLabel.text = available ? "Criar" : "Materiais insuficientes";
+        if (craftLabel != null) craftLabel.text = available ? "Criar" : "Materiais insuficientes";
     }
 
     private void SetVisiblePanel(GameObject visiblePanel)
@@ -538,29 +475,20 @@ public sealed class CraftingNpc : MonoBehaviour
 
     private void CraftSelectedRecipe()
     {
-        if (recipeDetailsPanel == null || !recipeDetailsPanel.activeSelf || selectedRecipe == null)
-            return;
-
+        if (recipeDetailsPanel == null || !recipeDetailsPanel.activeSelf || selectedRecipe == null) return;
         Craft(selectedRecipe);
     }
 
     private void Craft(Recipe recipe)
     {
-        if (!IsMenuOpen || activeNpc != this || recipe == null)
-            return;
+        if (!IsMenuOpen || activeNpc != this || recipe == null) return;
 
-        bool crafted = playerInventory != null &&
-            playerInventory.TryCraftItems(recipe.Ingredients, recipe.Output, recipe.OutputCount);
+        bool crafted = playerInventory != null && playerInventory.TryCraftItems(recipe.Ingredients, recipe.Output, recipe.OutputCount);
         ShowRecipe(recipe);
-        messageText.text = crafted
-            ? "Criado: " + GetItemName(recipe.Output) + " x" + recipe.OutputCount
-            : "Materiais insuficientes.";
+        messageText.text = crafted ? "Criado: " + GetItemName(recipe.Output) + " x" + recipe.OutputCount : "Materiais insuficientes.";
     }
 
-    private string DescribeRecipe(Recipe recipe)
-    {
-        return recipe.Name + " — " + GetItemName(recipe.Output) + " x" + recipe.OutputCount;
-    }
+    private string DescribeRecipe(Recipe recipe) => recipe.Name + " — " + GetItemName(recipe.Output) + " x" + recipe.OutputCount;
 
     private string BuildIngredientList(Recipe recipe)
     {
@@ -568,16 +496,12 @@ public sealed class CraftingNpc : MonoBehaviour
         foreach (KeyValuePair<ItemType, int> ingredient in recipe.Ingredients)
         {
             int owned = playerInventory != null ? playerInventory.GetItemCount(ingredient.Key) : 0;
-            builder.Append(GetItemName(ingredient.Key)).Append(": ")
-                .Append(owned).Append(" / ").Append(ingredient.Value).Append('\n');
+            builder.Append(GetItemName(ingredient.Key)).Append(": ").Append(owned).Append(" / ").Append(ingredient.Value).Append('\n');
         }
         return builder.ToString();
     }
 
-    private static string GetItemName(ItemType type)
-    {
-        return ItemNames.TryGetValue(type, out string name) ? name : type.ToString();
-    }
+    private static string GetItemName(ItemType type) => ItemNames.TryGetValue(type, out string name) ? name : type.ToString();
 
     private bool BuildRecipeList(Transform panelTransform)
     {

@@ -3,15 +3,19 @@ using UnityEngine;
 public class PlayerMovement : MonoBehaviour
 {
     [Header("Movimento")]
-    public float walkSpeed = 4f;
-    public float runSpeed = 8f;
-    public float rotationSpeed = 10f;
+    public float walkSpeed = 1000f;
+    public float runSpeed = 2000f;
+    public float rotationSpeed = 15f;
 
-    [Header("Pulo")]
-    public float jumpForce = 6f;
+    [Header("Física e Gravidade")]
+    public float extraGravity = 2000f; // Mantém ele no chão com força total
     public LayerMask groundLayer;
     public float groundCheckDistance = 0.2f;
     public float groundCheckRadius = 0.3f;
+
+    [Header("Colisão com Obstáculos")]
+    public LayerMask obstacleLayer;
+    public float wallCheckDistance = 2f;
 
     [Header("Câmera")]
     public Transform cameraTransform;
@@ -25,8 +29,8 @@ public class PlayerMovement : MonoBehaviour
     [Header("Estamina")]
     public float maxStamina = 100f;
     public float currentStamina;
-    public float staminaDrainRate = 15f;
-    public float staminaRegenRate = 10f;
+    public float staminaDrainRate = 150f;
+    public float staminaRegenRate = 100f;
     public float regenDelay = 1.5f;
     [Range(0f, 1f)] public float minStaminaToRunPercent = 0.5f;
 
@@ -34,15 +38,23 @@ public class PlayerMovement : MonoBehaviour
     private float regenTimer;
 
     private Rigidbody rb;
+    private Collider playerCollider;
     private Vector3 moveDirection;
     private bool isGrounded;
     private bool isRunning;
     private float currentSpeed;
+    private bool isHittingWall;
 
     void Start()
     {
         rb = GetComponent<Rigidbody>();
-        if (cameraTransform == null && Camera.main != null) cameraTransform = Camera.main.transform;
+        playerCollider = GetComponent<Collider>();
+
+        if (cameraTransform == null && Camera.main != null)
+            cameraTransform = Camera.main.transform;
+
+        // Dica: Travar o Rigidbody pra ele não tombar
+        rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
 
         currentStamina = maxStamina;
     }
@@ -61,14 +73,9 @@ public class PlayerMovement : MonoBehaviour
 
         HandleInput();
         CheckGrounded();
+        CheckWall();
         UpdateAnimator();
         HandleStamina();
-
-        if (KeyBindings.GetDown(GameAction.Jump) && isGrounded)
-        {
-            rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
-            rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
-        }
     }
 
     void HandleInput()
@@ -115,54 +122,59 @@ public class PlayerMovement : MonoBehaviour
         }
         else
         {
-            if (regenTimer > 0f)
-            {
-                regenTimer -= Time.deltaTime;
-            }
+            if (regenTimer > 0f) regenTimer -= Time.deltaTime;
             else if (currentStamina < maxStamina)
             {
                 currentStamina += staminaRegenRate * Time.deltaTime;
-
-                if (IsExhausted && currentStamina >= (maxStamina * minStaminaToRunPercent))
-                {
-                    IsExhausted = false;
-                }
+                if (IsExhausted && currentStamina >= (maxStamina * minStaminaToRunPercent)) IsExhausted = false;
             }
         }
-
         currentStamina = Mathf.Clamp(currentStamina, 0f, maxStamina);
     }
 
     void FixedUpdate()
     {
         if (HidingSpot.PlayerIsHiding) return;
+
+        // Puxa o jogador pro chão com força para ele não voar se encostar em algo
+        rb.AddForce(Vector3.down * extraGravity, ForceMode.Acceleration);
+
         MoveCharacter();
     }
 
     void MoveCharacter()
     {
-        if (moveDirection.magnitude >= 0.1f)
+        // Zera a velocidade Y para o player não ter movimento vertical
+        float currentYVelocity = Mathf.Min(rb.linearVelocity.y, 0f);
+
+        if (moveDirection.magnitude >= 0.1f && !isHittingWall)
         {
             Vector3 targetVelocity = moveDirection * currentSpeed;
 
-            float currentYVelocity = rb.linearVelocity.y;
-
-            // TRAVA ANTI-FOGUETE: Se não está no chão e a velocidade pra cima for maior que a do pulo, segura.
-            if (!isGrounded && currentYVelocity > jumpForce)
-            {
-                currentYVelocity = jumpForce;
-            }
-
             rb.linearVelocity = new Vector3(targetVelocity.x, currentYVelocity, targetVelocity.z);
-            transform.rotation = Quaternion.Slerp(transform.rotation, LookRotationSmooth(moveDirection), rotationSpeed * Time.deltaTime);
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(moveDirection), rotationSpeed * Time.deltaTime);
         }
         else
         {
-            rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
+            // Se bater na parede ou soltar o botão, zera o X e Z
+            rb.linearVelocity = new Vector3(0f, currentYVelocity, 0f);
         }
     }
 
-    Quaternion LookRotationSmooth(Vector3 dir) => Quaternion.LookRotation(dir);
+    void CheckWall()
+    {
+        isHittingWall = false;
+
+        if (moveDirection.magnitude < 0.1f || playerCollider == null) return;
+
+        float radius = playerCollider.bounds.extents.x * 0.8f;
+        Vector3 origin = transform.position + Vector3.up * (playerCollider.bounds.size.y * 0.4f);
+
+        if (Physics.SphereCast(origin, radius, moveDirection, out RaycastHit hit, wallCheckDistance * 10f, obstacleLayer))
+        {
+            isHittingWall = true;
+        }
+    }
 
     void UpdateAnimator()
     {
@@ -174,8 +186,8 @@ public class PlayerMovement : MonoBehaviour
     void CheckGrounded()
     {
         isGrounded = Physics.CheckSphere(
-            transform.position + Vector3.down * (groundCheckDistance * 100f), // Multipliquei por 100 por causa da sua escala gigante
-            groundCheckRadius * 100f, // Multipliquei por 100 por causa da sua escala
+            transform.position + Vector3.down * (groundCheckDistance * 100f),
+            groundCheckRadius * 100f,
             groundLayer
         );
     }

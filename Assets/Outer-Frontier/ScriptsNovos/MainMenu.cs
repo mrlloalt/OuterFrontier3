@@ -9,9 +9,7 @@ public class MainMenu : MonoBehaviour
     public string gameSceneName = "SampleScene";
 
     [Header("Painéis")]
-    [Tooltip("Painel do menu principal. Se vazio, usa o próprio objeto onde este script está.")]
     public GameObject mainPanel;
-    [Tooltip("Tela Carregar Jogo (novo).")]
     public GameObject loadPanel;
     public GameObject settingsPanel;
 
@@ -19,22 +17,16 @@ public class MainMenu : MonoBehaviour
     public FadeController fadeController;
     public AudioMixer audioMixer;
 
+    public bool IsSelectingNewGameSlot { get; private set; } = false;
+
     private bool loadingGame = false;
 
-    GameObject MainPanel
-    {
-        get { return mainPanel != null ? mainPanel : gameObject; }
-    }
+    GameObject MainPanel => mainPanel != null ? mainPanel : gameObject;
 
     void Start()
     {
-        // Garante o estado inicial: só o menu principal visível
         ShowPanel(MainPanel);
-
-        // Destrava a seleção (caso o menu tenha sido recarregado)
         BrushButton.SelectionLocked = false;
-
-        // Aplica os volumes salvos (Geral, Música, Efeitos) logo que o menu abre
         VolumeSettings.ApplyAll(audioMixer);
     }
 
@@ -43,7 +35,6 @@ public class MainMenu : MonoBehaviour
     // ---------------------------------------------------------
 
     [Header("Continuar")]
-    [Tooltip("Botao Continuar. Se vazio, procura 'Btn_Continuar' dentro deste objeto.")]
     public Button continueButton;
 
     void Awake()
@@ -60,7 +51,6 @@ public class MainMenu : MonoBehaviour
         RefreshContinue();
     }
 
-    /// <summary>Continuar so fica ativo se ha um jogo em andamento (voltou pro menu pelo pause sem fechar o jogo).</summary>
     public void RefreshContinue()
     {
         if (continueButton != null)
@@ -74,53 +64,58 @@ public class MainMenu : MonoBehaviour
         loadingGame = true;
         BrushButton.SelectionLocked = true;
 
-        // MainMenu mora no MainMenuPanel (que pode estar desligado): a corrotina roda no FadeController
         MonoBehaviour host = fadeController != null ? (MonoBehaviour)fadeController : this;
         host.StartCoroutine(LoadSessionWithFade());
     }
 
     private IEnumerator LoadSessionWithFade()
     {
-        if (fadeController != null)
-            yield return fadeController.FadeOut();
+        if (fadeController != null) yield return fadeController.FadeOut();
 
         if (!SaveManager.BeginLoadSession())
         {
             BrushButton.SelectionLocked = false;
             loadingGame = false;
             RefreshContinue();
-            if (fadeController != null)
-                yield return fadeController.FadeIn();
+            if (fadeController != null) yield return fadeController.FadeIn();
             yield break;
         }
 
         yield return null;
-
-        if (fadeController != null)
-            yield return fadeController.FadeIn();
+        if (fadeController != null) yield return fadeController.FadeIn();
     }
 
+    // Abre o painel de slots para escolher onde criar o novo jogo
     public void NewGame()
     {
         if (loadingGame) return;
 
-        PlayerInventory.ResetAll();
-        SaveManager.ResetWorldState();
-
-        loadingGame = true;
-
-        if (CheckpointManager.Instance != null)
-            CheckpointManager.Instance.ClearCheckpoint();
-
-        PlayerHunger.ResetSavedHunger();
-
-        // Trava o destaque no botão clicado durante o fade
-        BrushButton.SelectionLocked = true;
-
-        StartCoroutine(LoadGameWithFade(true));
+        IsSelectingNewGameSlot = true;
+        ShowPanel(loadPanel); // Reutiliza a tela de carregar jogo
     }
 
-    /// <summary>Carrega o save do slot (0, 1 ou 2). Usado pela tela Carregar Jogo e pelo Continuar.</summary>
+    // Chamado pelo SaveSlotsPanel quando o jogador escolhe o slot
+    public void StartNewGameInSlot(int slot)
+    {
+        if (loadingGame) return;
+
+        // Apaga o save antigo desse slot para começar do zero
+        SaveManager.Delete(slot);
+
+        // Reseta todos os estados do jogo
+        PlayerInventory.ResetAll();
+        SaveManager.ResetWorldState();
+        if (CheckpointManager.Instance != null) CheckpointManager.Instance.ClearCheckpoint();
+        PlayerHunger.ResetSavedHunger();
+
+        loadingGame = true;
+        BrushButton.SelectionLocked = true;
+
+        // AQUI ESTÁ A CORREÇÃO: Usa o FadeController para rodar a corrotina
+        MonoBehaviour host = fadeController != null ? (MonoBehaviour)fadeController : this;
+        host.StartCoroutine(LoadGameWithFade());
+    }
+
     public void LoadSlot(int slot)
     {
         if (loadingGame) return;
@@ -129,54 +124,36 @@ public class MainMenu : MonoBehaviour
         loadingGame = true;
         BrushButton.SelectionLocked = true;
 
-        // Este script mora no MainMenuPanel, que fica DESLIGADO enquanto o painel Carregar Jogo
-        // esta aberto (uma corrotina nao inicia em objeto desligado). Entao ela roda no FadeController,
-        // que esta sempre ativo.
         MonoBehaviour host = fadeController != null ? (MonoBehaviour)fadeController : this;
         host.StartCoroutine(LoadSlotWithFade(slot));
     }
 
-
     private IEnumerator LoadSlotWithFade(int slot)
     {
-        if (fadeController != null)
-            yield return fadeController.FadeOut();
+        if (fadeController != null) yield return fadeController.FadeOut();
 
         if (!SaveManager.BeginLoad(slot))
         {
-            // Falhou (arquivo ruim ou cena fora das Build Settings): volta ao menu
             BrushButton.SelectionLocked = false;
             loadingGame = false;
-            if (fadeController != null)
-                yield return fadeController.FadeIn();
+            if (fadeController != null) yield return fadeController.FadeIn();
             yield break;
         }
 
         yield return null;
-
-        if (fadeController != null)
-            yield return fadeController.FadeIn();
+        if (fadeController != null) yield return fadeController.FadeIn();
     }
 
-
-    private IEnumerator LoadGameWithFade(bool newGame)
+    private IEnumerator LoadGameWithFade()
     {
-        yield return StartCoroutine(
-            fadeController.FadeOut()
-        );
-
+        yield return StartCoroutine(fadeController.FadeOut());
         SceneManager.LoadScene(gameSceneName);
-
         yield return null;
-
-        yield return StartCoroutine(
-            fadeController.FadeIn()
-        );
+        yield return StartCoroutine(fadeController.FadeIn());
     }
 
     public void QuitGame()
     {
-        Debug.Log("Saindo do jogo...");
         Application.Quit();
     }
 
@@ -184,25 +161,25 @@ public class MainMenu : MonoBehaviour
     // Navegação entre painéis
     // ---------------------------------------------------------
 
-    public void OpenLoadGame() { ShowPanel(loadPanel); }
-    public void CloseLoadGame() { ShowPanel(MainPanel); }
+    public void OpenLoadGame()
+    {
+        IsSelectingNewGameSlot = false; // É um carregamento normal
+        ShowPanel(loadPanel);
+    }
+
+    public void CloseLoadGame()
+    {
+        ShowPanel(MainPanel);
+    }
 
     public void OpenSettings() { ShowPanel(settingsPanel); }
     public void CloseSettings() { ShowPanel(MainPanel); }
-
-    // Mantido só para não quebrar OnClick antigo que apontava para Settings()
     public void Settings() { OpenSettings(); }
 
     void ShowPanel(GameObject target)
     {
-        GameObject main = MainPanel;
-
-        // Ativa o alvo primeiro; depois desliga os outros.
-        // (Este script pode estar no próprio painel principal, então
-        // desligar o main não interrompe o método.)
         if (target != null) target.SetActive(true);
-
-        if (main != null && main != target) main.SetActive(false);
+        if (MainPanel != null && MainPanel != target) MainPanel.SetActive(false);
         if (loadPanel != null && loadPanel != target) loadPanel.SetActive(false);
         if (settingsPanel != null && settingsPanel != target) settingsPanel.SetActive(false);
     }
@@ -210,13 +187,8 @@ public class MainMenu : MonoBehaviour
     // ---------------------------------------------------------
     // Áudio
     // ---------------------------------------------------------
-
     public void SetMusicVolume(float volume)
     {
-        // Clamp: Log10(0) = -infinito, o que quebra o AudioMixer
-        audioMixer.SetFloat(
-            "MusicVolume",
-            Mathf.Log10(Mathf.Max(volume, 0.0001f)) * 20f
-        );
+        audioMixer.SetFloat("MusicVolume", Mathf.Log10(Mathf.Max(volume, 0.0001f)) * 20f);
     }
 }

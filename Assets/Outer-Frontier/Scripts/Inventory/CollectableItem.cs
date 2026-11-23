@@ -1,70 +1,87 @@
 using UnityEngine;
+using System.Collections;
 
 [RequireComponent(typeof(Collider))]
-public class CollectableItem : MonoBehaviour
+public class CollectableItem : MonoBehaviour, IInteractable
 {
-    public enum ItemEffectType
-    {
-        Nenhum,
-        CurarSanidade,
-        RestaurarCalor,
-        RestaurarOxigenio,
-        RestaurarFome
-    }
+    public enum ItemEffectType { Nenhum, CurarSanidade, RestaurarCalor, RestaurarOxigenio, RestaurarFome }
 
     [Header("Dados do Item")]
-    [Tooltip("Qual item do enum ele é (pra puxar o ícone e nome no inventário)")]
     public ItemType itemType;
     public int quantity = 1;
 
-    [Header("Efeito ao Coletar (Configurar no Inspector)")]
-    [Tooltip("O que acontece quando o jogador pega este item?")]
+    [Header("Efeito ao Coletar")]
     public ItemEffectType effectType = ItemEffectType.Nenhum;
-
-    [Tooltip("Quanto de status este item recupera (se tiver efeito).")]
     public float effectAmount = 50f;
+
+    [Header("Respawn (Cronômetro)")]
+    public bool respawns = true;
+    public float respawnTime = 300f;
 
     private bool playerInRange = false;
     private PlayerInventory currentInventory;
     private string worldId;
+    private Collider itemCollider;
+    private Renderer[] itemRenderers;
 
     void Awake()
     {
-        // Sistema de Save: se já foi pego, some
-        worldId = SaveManager.WorldId(gameObject);
-        if (SaveManager.IsCollected(worldId))
-            Destroy(gameObject);
+        itemCollider = GetComponent<Collider>();
+        itemRenderers = GetComponentsInChildren<Renderer>();
+
+        if (!respawns)
+        {
+            worldId = SaveManager.WorldId(gameObject);
+            if (SaveManager.IsCollected(worldId))
+                Destroy(gameObject);
+        }
     }
 
-    void Update()
-    {
-        if (PauseManager.IsPaused || CraftingNpc.IsMenuOpen || StorageChest.IsChestOpen)
-            return;
+    public Transform GetInteractionTransform() => transform;
 
-        if (playerInRange && KeyBindings.GetDown(GameAction.Interact))
-        {
-            Collect();
-        }
+    public string GetInteractionName()
+    {
+        var def = ItemDatabase.Get(itemType);
+        if (def != null && !string.IsNullOrWhiteSpace(def.displayName))
+            return "Pegar " + def.displayName;
+
+        return "Pegar " + itemType.ToString();
+    }
+
+    public void Interact()
+    {
+        Collect();
     }
 
     private void Collect()
     {
         if (currentInventory == null) return;
 
-        // 1. Adiciona no Inventário
         currentInventory.AddItem(itemType, 0, quantity);
-
-        // 2. Aplica o Efeito (se tiver)
         ApplyEffect();
 
-        // 3. Salva no sistema de Save
-        SaveManager.MarkCollected(worldId);
-
-        // 4. Esconde o prompt e destrói o objeto
         if (InteractionUI.Instance != null)
-            InteractionUI.Instance.HidePrompt();
+            InteractionUI.Instance.RemoveNearby(this);
 
-        Destroy(gameObject);
+        playerInRange = false;
+
+        if (respawns) StartCoroutine(RespawnRoutine());
+        else
+        {
+            SaveManager.MarkCollected(worldId);
+            Destroy(gameObject);
+        }
+    }
+
+    IEnumerator RespawnRoutine()
+    {
+        if (itemCollider != null) itemCollider.enabled = false;
+        foreach (Renderer r in itemRenderers) r.enabled = false;
+
+        yield return new WaitForSeconds(respawnTime);
+
+        foreach (Renderer r in itemRenderers) r.enabled = true;
+        if (itemCollider != null) itemCollider.enabled = true;
     }
 
     private void ApplyEffect()
@@ -76,25 +93,13 @@ public class CollectableItem : MonoBehaviour
 
         switch (effectType)
         {
-            case ItemEffectType.CurarSanidade:
-                var sanity = player.GetComponent<PlayerSanity>();
-                if (sanity != null) sanity.RecoverSanity(effectAmount);
-                break;
-
+            case ItemEffectType.CurarSanidade: player.GetComponent<PlayerSanity>()?.RecoverSanity(effectAmount); break;
             case ItemEffectType.RestaurarCalor:
                 var warmth = player.GetComponent<PlayerWarmth>();
                 if (warmth != null) warmth.currentWarmth = Mathf.Min(warmth.currentWarmth + effectAmount, warmth.maxWarmth);
                 break;
-
-            case ItemEffectType.RestaurarOxigenio:
-                var oxygen = player.GetComponent<PlayerOxygen>();
-                if (oxygen != null) oxygen.RestoreOxygen(effectAmount);
-                break;
-
-            case ItemEffectType.RestaurarFome:
-                var hunger = player.GetComponent<PlayerHunger>();
-                if (hunger != null) hunger.RestoreHunger(effectAmount);
-                break;
+            case ItemEffectType.RestaurarOxigenio: player.GetComponent<PlayerOxygen>()?.RestoreOxygen(effectAmount); break;
+            case ItemEffectType.RestaurarFome: player.GetComponent<PlayerHunger>()?.RestoreHunger(effectAmount); break;
         }
     }
 
@@ -104,9 +109,7 @@ public class CollectableItem : MonoBehaviour
         {
             playerInRange = true;
             currentInventory = other.GetComponentInParent<PlayerInventory>();
-
-            if (InteractionUI.Instance != null)
-                InteractionUI.Instance.ShowPrompt(transform);
+            if (InteractionUI.Instance != null) InteractionUI.Instance.AddNearby(this);
         }
     }
 
@@ -116,9 +119,7 @@ public class CollectableItem : MonoBehaviour
         {
             playerInRange = false;
             currentInventory = null;
-
-            if (InteractionUI.Instance != null)
-                InteractionUI.Instance.HidePrompt();
+            if (InteractionUI.Instance != null) InteractionUI.Instance.RemoveNearby(this);
         }
     }
 }

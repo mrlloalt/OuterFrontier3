@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class HidingSpot : MonoBehaviour
+public class HidingSpot : MonoBehaviour, IInteractable
 {
     [Header("Referências")]
     public Transform hideSpot;
@@ -23,18 +23,20 @@ public class HidingSpot : MonoBehaviour
         if (playerObject != null) playerRenderers = playerObject.GetComponentsInChildren<Renderer>(true);
     }
 
-    void Update()
-    {
-        if (PauseManager.IsPaused || InventoryUI.IsOpen || CraftingNpc.IsMenuOpen) return;
+    public Transform GetInteractionTransform() => transform;
 
-        if (playerInRange && KeyBindings.GetDown(GameAction.Interact))
+    public string GetInteractionName()
+    {
+        return isHiding ? "Sair do Esconderijo" : "Se Esconder";
+    }
+
+    public void Interact()
+    {
+        if (!isHiding) EnterHide();
+        else
         {
-            if (!isHiding) EnterHide();
-            else
-            {
-                if (BossEncounterManager.Instance != null && BossEncounterManager.Instance.BossIsSearching) return;
-                ExitHide();
-            }
+            if (BossEncounterManager.Instance != null && BossEncounterManager.Instance.BossIsSearching) return;
+            ExitHide();
         }
     }
 
@@ -45,8 +47,6 @@ public class HidingSpot : MonoBehaviour
         originalPosition = player.transform.position;
 
         if (hideSpot != null) player.transform.position = hideSpot.position;
-
-        // REMOVIDO: player.enabled = false;
 
         Rigidbody rb = player.GetComponent<Rigidbody>();
         if (rb != null) { rb.linearVelocity = Vector3.zero; rb.isKinematic = true; }
@@ -61,32 +61,28 @@ public class HidingSpot : MonoBehaviour
         isHiding = false; PlayerIsHiding = false;
         player.transform.position = originalPosition;
 
-        // REMOVIDO: player.enabled = true;
-
         Rigidbody rb = player.GetComponent<Rigidbody>();
         if (rb != null) rb.isKinematic = false;
-        if (InteractionUI.Instance != null) InteractionUI.Instance.ShowPrompt(transform);
         if (playerRenderers != null) foreach (Renderer r in playerRenderers) r.enabled = true;
     }
 
     void OnTriggerEnter(Collider other)
     {
         if (!other.CompareTag("Player")) return;
-        if (!isHiding)
-        {
-            playerInRange = true;
-            player = other.GetComponentInParent<PlayerMovement>();
-            if (player != null) playerAnimator = player.animator;
-            if (InteractionUI.Instance != null) InteractionUI.Instance.ShowPrompt(transform);
-        }
-        else playerInRange = true;
+
+        playerInRange = true;
+        player = other.GetComponentInParent<PlayerMovement>();
+        if (player != null) playerAnimator = player.animator;
+
+        if (InteractionUI.Instance != null) InteractionUI.Instance.AddNearby(this);
     }
 
     void OnTriggerExit(Collider other)
     {
         if (!other.CompareTag("Player")) return;
         playerInRange = false;
-        if (InteractionUI.Instance != null) InteractionUI.Instance.HidePrompt();
+
+        if (InteractionUI.Instance != null) InteractionUI.Instance.RemoveNearby(this);
     }
 
     public static void ResetHidingState()

@@ -3,15 +3,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>
-/// Coloque no painel "Carregar Jogo" do menu principal.
-///   - 3 botoes de slot (Salvamento 1, 2, 3). Clicar carrega aquele save.
-///   - Ao passar o mouse / selecionar um slot, a area da direita mostra a FOTO do ultimo frame
-///     antes de salvar (RawImage) + local + tempo de jogo.
-///   - Slot vazio: a foto fica preta e aparece "VAZIO"; clicar nao faz nada.
-///
-/// Texto do botao: usa o 1o TextMeshPro filho do botao. Ex: "Salvamento 1".
-/// </summary>
 public class SaveSlotsPanel : MonoBehaviour
 {
     [Header("Slots (3 botoes)")]
@@ -19,15 +10,11 @@ public class SaveSlotsPanel : MonoBehaviour
     public MainMenu mainMenu;
 
     [Header("Area da direita")]
-    [Tooltip("RawImage onde aparece a foto do save (o retangulo preto do layout).")]
     public RawImage preview;
-    [Tooltip("Opcional: local do save (ex: FLORESTA).")]
     public TMP_Text previewLocation;
-    [Tooltip("Opcional: tempo de jogo e data.")]
     public TMP_Text previewInfo;
 
     [Header("Apagar save")]
-    [Tooltip("Botao 'Apagar Salvamento' (fica na moldura). Tambem funciona com a tecla Delete com um slot selecionado.")]
     public Button deleteButton;
     public string deleteText = "Apagar Salvamento";
     public string deleteConfirmText = "Clique de novo para apagar";
@@ -37,12 +24,19 @@ public class SaveSlotsPanel : MonoBehaviour
     public string slotName = "Salvamento";
     public string emptySuffix = " (vazio)";
 
+    [Header("Título do Painel (Opcional)")]
+    public TMP_Text titleText;
+
     Texture2D[] photos;
-    int shownSlot = -2;   // -2 = nada mostrado ainda
+    int shownSlot = -2;
     bool[] exists;
     int armedSlot = -1;
     float armedUntil;
     TMP_Text deleteLabel;
+
+    // Variáveis para o modo Novo Jogo
+    int armedOverwriteSlot = -1;
+    float armedOverwriteUntil;
 
     void Awake()
     {
@@ -69,17 +63,22 @@ public class SaveSlotsPanel : MonoBehaviour
     void OnEnable()
     {
         Refresh();
+
+        // Atualiza o título dependendo do modo
+        if (titleText != null && mainMenu != null)
+        {
+            titleText.text = mainMenu.IsSelectingNewGameSlot ? "NOVO JOGO" : "CARREGAR JOGO";
+        }
+
+        // No modo Novo Jogo, esconde o botão de apagar
+        if (deleteButton != null && mainMenu != null)
+        {
+            deleteButton.gameObject.SetActive(!mainMenu.IsSelectingNewGameSlot);
+        }
     }
 
-    void OnDisable()
-    {
-        ClearPhotos();
-    }
-
-    void OnDestroy()
-    {
-        ClearPhotos();
-    }
+    void OnDisable() { ClearPhotos(); }
+    void OnDestroy() { ClearPhotos(); }
 
     void ClearPhotos()
     {
@@ -111,7 +110,6 @@ public class SaveSlotsPanel : MonoBehaviour
                 text.text = slotName + " " + (i + 1) + (s.exists ? "" : emptySuffix);
         }
 
-        // Mostra o slot que ja esta selecionado (ou o primeiro com save)
         Disarm();
         shownSlot = -2;
         ShowSlot(CurrentSlot());
@@ -133,18 +131,31 @@ public class SaveSlotsPanel : MonoBehaviour
     {
         int slot = CurrentSlot();
 
-        // Tecla Delete com um slot selecionado = mesmo que clicar em Apagar
-        if (slot >= 0 && Input.GetKeyDown(KeyCode.Delete)) { shownSlot = slot; DeleteShown(); }
+        if (slot >= 0 && Input.GetKeyDown(KeyCode.Delete) && !mainMenu.IsSelectingNewGameSlot)
+        {
+            shownSlot = slot;
+            DeleteShown();
+        }
 
-        // Confirmacao expirou
+        // Timer para apagar
         if (armedSlot >= 0 && Time.unscaledTime > armedUntil) Disarm();
 
-        // Foco foi para o "Voltar" / "Apagar": mantem a ultima foto mostrada
+        // Timer para sobrescrever
+        if (armedOverwriteSlot >= 0 && Time.unscaledTime > armedOverwriteUntil)
+        {
+            int prevSlot = armedOverwriteSlot;
+            armedOverwriteSlot = -1;
+            ShowSlot(prevSlot); // Restaura o visual
+        }
+
         if (slot < 0) return;
-        if (slot != shownSlot) { Disarm(); ShowSlot(slot); }
+        if (slot != shownSlot)
+        {
+            Disarm();
+            ShowSlot(slot);
+        }
     }
 
-    /// <summary>Apaga o slot que esta sendo mostrado. 1o clique pede confirmacao, 2o apaga.</summary>
     public void DeleteShown()
     {
         int slot = shownSlot;
@@ -166,7 +177,6 @@ public class SaveSlotsPanel : MonoBehaviour
         shownSlot = -2;
         ShowSlot(keep);
 
-        // devolve o foco para o slot apagado (assim o botao Apagar nao fica "preso")
         if (EventSystem.current != null && slotButtons[keep] != null)
             EventSystem.current.SetSelectedGameObject(slotButtons[keep].gameObject);
     }
@@ -212,7 +222,30 @@ public class SaveSlotsPanel : MonoBehaviour
 
     void OnSlotClicked(int slot)
     {
-        if (slot < 0 || slot >= exists.Length || !exists[slot]) return;
-        if (mainMenu != null) mainMenu.LoadSlot(slot);
+        if (slot < 0 || slot >= exists.Length) return;
+
+        // Se estamos no menu de Novo Jogo
+        if (mainMenu != null && mainMenu.IsSelectingNewGameSlot)
+        {
+            // Se o slot tem save, pede confirmação
+            if (exists[slot] && armedOverwriteSlot != slot)
+            {
+                armedOverwriteSlot = slot;
+                armedOverwriteUntil = Time.unscaledTime + confirmSeconds;
+
+                if (previewInfo != null) previewInfo.text = "SOBRESCREVER? CLIQUE DE NOVO";
+                if (previewLocation != null) previewLocation.text = "CUIDADO!";
+                return;
+            }
+
+            // Se está vazio ou confirmou, inicia o jogo
+            armedOverwriteSlot = -1;
+            mainMenu.StartNewGameInSlot(slot);
+        }
+        else
+        {
+            // Modo Carregar Jogo normal
+            if (exists[slot]) mainMenu.LoadSlot(slot);
+        }
     }
 }

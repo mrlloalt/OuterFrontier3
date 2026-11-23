@@ -1,38 +1,40 @@
 using UnityEngine;
 
-public class SceneTransition : MonoBehaviour
+public class SceneTransition : MonoBehaviour, IInteractable
 {
     [Header("Configuração")]
     public string sceneToLoad;
     public string spawnPointName = "SpawnPoint";
 
+    [Tooltip("Texto que aparece no prompt. Ex: 'Entrar na Casa'")]
+    public string actionName = "Entrar";
+
     [Tooltip("Arraste o objeto vazio 'PromptPoint' aqui para o anel aparecer no lugar certo.")]
     public Transform promptAnchor;
 
-    private bool playerInRange = false;
+    public Transform GetInteractionTransform()
+    {
+        return promptAnchor != null ? promptAnchor : transform;
+    }
 
-    void Update()
+    public string GetInteractionName()
+    {
+        return actionName;
+    }
+
+    public void Interact()
     {
         if (PauseManager.IsPaused || GameOverManager.IsGameOver) return;
         if (SceneLoader.Instance != null && SceneLoader.Instance.IsTransitioning) return;
 
-        if (playerInRange && KeyBindings.GetDown(GameAction.Interact))
-        {
-            SceneLoader.Instance.LoadScene(sceneToLoad, spawnPointName);
-        }
+        SceneLoader.Instance.LoadScene(sceneToLoad, spawnPointName);
     }
 
     void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Player"))
         {
-            playerInRange = true;
-            if (InteractionUI.Instance != null)
-            {
-                // Se você arrastou um ponto específico, usa ele. Senão, usa o próprio objeto.
-                Transform target = promptAnchor != null ? promptAnchor : transform;
-                InteractionUI.Instance.ShowPrompt(target);
-            }
+            if (InteractionUI.Instance != null) InteractionUI.Instance.AddNearby(this);
         }
     }
 
@@ -40,8 +42,7 @@ public class SceneTransition : MonoBehaviour
     {
         if (other.CompareTag("Player"))
         {
-            playerInRange = false;
-            if (InteractionUI.Instance != null) InteractionUI.Instance.HidePrompt();
+            if (InteractionUI.Instance != null) InteractionUI.Instance.RemoveNearby(this);
         }
     }
 }

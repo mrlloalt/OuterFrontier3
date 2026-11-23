@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class Bed : MonoBehaviour
+public class Bed : MonoBehaviour, IInteractable
 {
     [Header("Configuração")]
     public float interactionDistance = 2f;
@@ -18,7 +18,7 @@ public class Bed : MonoBehaviour
 
     private bool playerNearby = false;
     private bool sleeping = false;
-    private bool promptShowing = false;
+    private bool registeredInUI = false;
 
     void Start()
     {
@@ -27,7 +27,6 @@ public class Bed : MonoBehaviour
         if (playerObject != null)
         {
             player = playerObject.transform;
-
             playerSanity = playerObject.GetComponent<PlayerSanity>();
             playerWarmth = playerObject.GetComponent<PlayerWarmth>();
             playerMovement = playerObject.GetComponent<PlayerMovement>();
@@ -40,80 +39,62 @@ public class Bed : MonoBehaviour
         }
     }
 
+    public Transform GetInteractionTransform() => transform;
+
+    public string GetInteractionName()
+    {
+        return "Dormir";
+    }
+
     void Update()
     {
-        if (sleeping || player == null)
-            return;
+        if (sleeping || player == null) return;
 
-        float distance = Vector3.Distance(
-            transform.position,
-            player.position
-        );
-
+        float distance = Vector3.Distance(transform.position, player.position);
         playerNearby = distance <= interactionDistance;
 
-        if (playerNearby)
+        if (playerNearby && !registeredInUI)
         {
-            if (!promptShowing && InteractionUI.Instance != null)
-            {
-                InteractionUI.Instance.ShowPrompt(transform);
-                promptShowing = true;
-            }
-
-            if (KeyBindings.GetDown(GameAction.Interact))
-            {
-                StartCoroutine(Sleep());
-            }
+            if (InteractionUI.Instance != null) InteractionUI.Instance.AddNearby(this);
+            registeredInUI = true;
         }
-        else
+        else if (!playerNearby && registeredInUI)
         {
-            if (promptShowing && InteractionUI.Instance != null)
-            {
-                InteractionUI.Instance.HidePrompt();
-                promptShowing = false;
-            }
+            if (InteractionUI.Instance != null) InteractionUI.Instance.RemoveNearby(this);
+            registeredInUI = false;
         }
+    }
 
+    public void Interact()
+    {
+        if (!sleeping && playerNearby)
+        {
+            StartCoroutine(Sleep());
+        }
     }
 
     IEnumerator Sleep()
     {
         sleeping = true;
 
-        if (InteractionUI.Instance != null)
-            InteractionUI.Instance.HidePrompt();
+        if (InteractionUI.Instance != null) InteractionUI.Instance.HidePrompt();
+        if (playerMovement != null) playerMovement.enabled = false;
 
-        // Impede o jogador de andar durante o fade
-        if (playerMovement != null)
-            playerMovement.enabled = false;
-
-        // Fade para preto
         yield return StartCoroutine(Fade(1f));
-
-        // Tela preta por um pequeno período
         yield return new WaitForSeconds(blackScreenDuration);
 
-        // Recupera os atributos
-        if (playerSanity != null)
-            playerSanity.ResetSanity();
+        if (playerSanity != null) playerSanity.ResetSanity();
+        if (playerWarmth != null) playerWarmth.ResetWarmth();
 
-        if (playerWarmth != null)
-            playerWarmth.ResetWarmth();
-
-        // Fade de volta
         yield return StartCoroutine(Fade(0f));
 
-        // Libera o movimento
-        if (playerMovement != null)
-            playerMovement.enabled = true;
-
+        if (playerMovement != null) playerMovement.enabled = true;
         sleeping = false;
     }
 
     IEnumerator Fade(float targetAlpha)
     {
-        if (fadeCanvas == null)
-            yield break;
+        if (fadeCanvas == null) yield break;
 
         float startAlpha = fadeCanvas.alpha;
         float elapsed = 0f;
@@ -123,31 +104,19 @@ public class Bed : MonoBehaviour
         while (elapsed < fadeDuration)
         {
             elapsed += Time.deltaTime;
-
             float percentage = elapsed / fadeDuration;
-
-            fadeCanvas.alpha = Mathf.Lerp(
-                startAlpha,
-                targetAlpha,
-                percentage
-            );
-
+            fadeCanvas.alpha = Mathf.Lerp(startAlpha, targetAlpha, percentage);
             yield return null;
         }
 
         fadeCanvas.alpha = targetAlpha;
 
-        if (targetAlpha == 0f)
-            fadeCanvas.blocksRaycasts = false;
+        if (targetAlpha == 0f) fadeCanvas.blocksRaycasts = false;
     }
 
     void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.yellow;
-
-        Gizmos.DrawWireSphere(
-            transform.position,
-            interactionDistance
-        );
+        Gizmos.DrawWireSphere(transform.position, interactionDistance);
     }
 }

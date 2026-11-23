@@ -3837,7 +3837,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Texture: {fileID: 8400000, guid: a04df48926bca5743b3aa8d5f70829f4, type: 2}
+  m_Texture: {fileID: 8400000, guid: 4c30f94f16d966b4ab130db7cca465a5, type: 2}
   m_UVRect:
     serializedVersion: 2
     x: 0
@@ -3864,7 +3864,7 @@ VideoPlayer:
   m_TargetCameraAlpha: 1
   m_TargetCamera3DLayout: 0
   m_TargetCamera: {fileID: 0}
-  m_TargetTexture: {fileID: 8400000, guid: a04df48926bca5743b3aa8d5f70829f4, type: 2}
+  m_TargetTexture: {fileID: 8400000, guid: 4c30f94f16d966b4ab130db7cca465a5, type: 2}
   m_TimeReference: 0
   m_TargetMaterialRenderer: {fileID: 0}
   m_TargetMaterialProperty: <noninit>
@@ -9689,6 +9689,7 @@ MonoBehaviour:
   confirmSeconds: 3
   slotName: Salvamento
   emptySuffix: ' (vazio)'
+  titleText: {fileID: 1989743722}
 --- !u!114 &1063874626
 MonoBehaviour:
   m_ObjectHideFlags: 0
