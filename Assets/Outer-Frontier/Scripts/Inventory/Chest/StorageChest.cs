@@ -25,10 +25,10 @@ public class StorageChest : MonoBehaviour, IInteractable
 
     public Transform GetInteractionTransform() => transform;
 
-    public string GetInteractionName()
-    {
-        return "Abrir Baú";
-    }
+    public string GetInteractionName() => "Abrir Baú";
+
+    // NOVO: Baú não tem delay
+    public float GetCooldownProgress() => 1f;
 
     private void Update()
     {

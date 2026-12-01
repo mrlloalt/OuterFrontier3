@@ -41,10 +41,10 @@ public class Bed : MonoBehaviour, IInteractable
 
     public Transform GetInteractionTransform() => transform;
 
-    public string GetInteractionName()
-    {
-        return "Dormir";
-    }
+    public string GetInteractionName() => "Dormir";
+
+    // NOVO: Cama não tem delay
+    public float GetCooldownProgress() => 1f;
 
     void Update()
     {

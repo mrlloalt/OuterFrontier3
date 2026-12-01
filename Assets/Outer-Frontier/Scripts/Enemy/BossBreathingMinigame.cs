@@ -264,7 +264,12 @@ public class BossBreathingMinigame : MonoBehaviour
 
     public void StopMinigame()
     {
-        playing = false; MinigameFinished = false; MinigameWon = false;
+        playing = false;
+        // IMPORTANTE: MinigameFinished = true faz o loop do BossEncounterManager sair.
+        // O manager então checa MinigameWon (false) e mostra GameOver — que é o comportamento
+        // correto quando o player saiu do esconderijo no meio do minigame.
+        MinigameFinished = true;
+        MinigameWon = false;
         leftNoteActive = false; rightNoteActive = false;
         if (leftNote != null) leftNote.gameObject.SetActive(false);
         if (rightNote != null) rightNote.gameObject.SetActive(false);

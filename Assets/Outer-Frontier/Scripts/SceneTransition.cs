@@ -17,10 +17,10 @@ public class SceneTransition : MonoBehaviour, IInteractable
         return promptAnchor != null ? promptAnchor : transform;
     }
 
-    public string GetInteractionName()
-    {
-        return actionName;
-    }
+    public string GetInteractionName() => actionName;
+
+    // NOVO: Transição não tem delay
+    public float GetCooldownProgress() => 1f;
 
     public void Interact()
     {

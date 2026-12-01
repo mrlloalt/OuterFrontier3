@@ -22,11 +22,7 @@ public class FadeManager : MonoBehaviour
             DontDestroyOnLoad(gameObject);
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
-        else if (Instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
+        else if (Instance != this) { Destroy(gameObject); return; }
     }
 
     void Start()
@@ -38,29 +34,23 @@ public class FadeManager : MonoBehaviour
             if (fadeCanvas == null) fadeCanvas = fadeImage.gameObject.AddComponent<Canvas>();
             fadeCanvas.overrideSorting = true;
             fadeCanvas.sortingOrder = 9999;
-
             if (fadeImage.GetComponent<UnityEngine.UI.GraphicRaycaster>() == null)
                 fadeImage.gameObject.AddComponent<UnityEngine.UI.GraphicRaycaster>();
         }
-
         StartFadeIn();
     }
 
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (SceneLoader.Instance != null && SceneLoader.Instance.IsTransitioning)
-            return;
-
+        // A cena de craft é carregada por cima: sem tela preta
+        if (mode == LoadSceneMode.Additive) return;
+        if (SceneLoader.Instance != null && SceneLoader.Instance.IsTransitioning) return;
         StartFadeIn();
     }
 
     void OnDestroy()
     {
-        if (Instance == this)
-        {
-            SceneManager.sceneLoaded -= OnSceneLoaded;
-            Instance = null;
-        }
+        if (Instance == this) { SceneManager.sceneLoaded -= OnSceneLoaded; Instance = null; }
     }
 
     public void StartFadeIn()
@@ -78,6 +68,7 @@ public class FadeManager : MonoBehaviour
     public IEnumerator FadeOut()
     {
         if (fadeImage == null) yield break;
+
         fadeImage.gameObject.SetActive(true);
         Color c = fadeImage.color;
         float startAlpha = c.a;
@@ -90,6 +81,7 @@ public class FadeManager : MonoBehaviour
             fadeImage.color = c;
             yield return null;
         }
+
         c.a = 1f;
         fadeImage.color = c;
         currentFade = null;
@@ -98,6 +90,7 @@ public class FadeManager : MonoBehaviour
     public IEnumerator FadeIn()
     {
         if (fadeImage == null) yield break;
+
         Color c = fadeImage.color;
         c.a = 1f;
         fadeImage.color = c;
@@ -120,6 +113,7 @@ public class FadeManager : MonoBehaviour
             fadeImage.color = c;
             yield return null;
         }
+
         c.a = 0f;
         fadeImage.color = c;
         currentFade = null;

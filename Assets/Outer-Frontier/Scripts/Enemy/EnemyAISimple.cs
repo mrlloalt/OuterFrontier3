@@ -1,9 +1,13 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
 public class EnemyAISimple : MonoBehaviour
 {
     public enum EnemyState { Patrol, Chase, FleeFire }
+
+    // NOVO: registro estático pro PlayerSanity consultar sem FindObjectsByType
+    public static readonly List<EnemyAISimple> All = new List<EnemyAISimple>();
 
     [Header("Patrulha Sem NavMesh")]
     public float patrolRadius = 10f;
@@ -41,21 +45,43 @@ public class EnemyAISimple : MonoBehaviour
     private FireDangerZone currentFireZone;
     public float fireDangerMargin = 1.5f;
 
+    void OnEnable()
+    {
+        if (!All.Contains(this)) All.Add(this);
+        playerKilled = false;   // NOVO: resetar em respawn/reativação
+    }
+
+    void OnDisable()
+    {
+        All.Remove(this);
+    }
+
     void Start()
     {
         rb = GetComponent<Rigidbody>();
         startPosition = transform.position;
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         if (player != null) playerTransform = player.transform;
+        else Debug.LogWarning("[EnemyAI] Player não encontrado no Start — vai buscar quando colidir.", this);
         SetNewTargetPosition();
     }
 
     void Update()
     {
-        if (playerTransform == null) return;
+        if (playerTransform == null)
+        {
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            if (player != null) playerTransform = player.transform;
+            return;
+        }
         bool canSeePlayer = CheckSightToPlayer();
         if (canSeePlayer) { currentState = EnemyState.Chase; isWaiting = false; }
-        else if (currentState == EnemyState.Chase && !canSeePlayer) { currentState = EnemyState.Patrol; SetNewTargetPosition(); }
+        else if (currentState == EnemyState.Chase && !canSeePlayer)
+        {
+            currentState = EnemyState.Patrol;
+            patrolDirection = Vector3.zero;   // NOVO: resetar direção de patrulha
+            SetNewTargetPosition();
+        }
         if (currentState == EnemyState.Patrol && insideFireZone) { SetNewTargetPosition(); isWaiting = false; }
     }
 
@@ -146,11 +172,13 @@ public class EnemyAISimple : MonoBehaviour
         }
     }
 
+    // CORRIGIDO: usa cache estático (era FindObjectsByType dentro de loop, O(n²))
     bool IsInsideFireDangerZone(Vector3 position)
     {
-        FireDangerZone[] fireZones = FindObjectsByType<FireDangerZone>(FindObjectsSortMode.None);
-        foreach (FireDangerZone zone in fireZones)
+        for (int i = 0; i < FireDangerZone.All.Count; i++)
         {
+            FireDangerZone zone = FireDangerZone.All[i];
+            if (zone == null) continue;
             Collider zoneCollider = zone.GetComponent<Collider>();
             if (zoneCollider == null) continue;
             if (Vector3.Distance(position, zoneCollider.ClosestPoint(position)) <= fireDangerMargin) return true;
@@ -201,10 +229,9 @@ public class EnemyAISimple : MonoBehaviour
     void KillPlayer()
     {
         if (playerKilled || HidingSpot.PlayerIsHiding) return;
-
-        // NOVO: Não mata se já estiver no Game Over ou no meio de uma transição de cena
         if (GameOverManager.IsGameOver) return;
         if (SceneLoader.Instance != null && SceneLoader.Instance.IsTransitioning) return;
+        if (PauseManager.IsPaused) return;   // NOVO: não mata em pausa
 
         playerKilled = true;
         if (GameOverManager.Instance != null) GameOverManager.Instance.ShowGameOver();

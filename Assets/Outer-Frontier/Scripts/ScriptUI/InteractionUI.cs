@@ -1,6 +1,7 @@
-using UnityEngine;
-using TMPro;
+using System.Collections;
 using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
 
 public class InteractionUI : MonoBehaviour
 {
@@ -9,7 +10,8 @@ public class InteractionUI : MonoBehaviour
     [Header("Referências da UI")]
     public GameObject promptObject;
     public TMP_Text promptText;
-    public TMP_Text actionText; // NOVO AQUI
+    public TMP_Text actionText;
+    public UnityEngine.UI.Image cooldownFill;
 
     [Header("Configurações")]
     public Vector3 offset = new Vector3(0f, 2f, 0f);
@@ -22,9 +24,16 @@ public class InteractionUI : MonoBehaviour
     private IInteractable currentInteractable;
     private Transform currentTarget;
 
+    private UnityEngine.UI.Image mainRingImage;
+    private CanvasGroup promptCanvasGroup;
+    private bool isForcedHidden = false; 
+    private Coroutine fadeCoroutine; 
+
     private Camera mainCamera;
     private RectTransform parentCanvasRect;
     private Transform playerTransform;
+    private Canvas parentCanvas;           
+    private Camera canvasCamera;
 
     void Awake()
     {
@@ -33,8 +42,19 @@ public class InteractionUI : MonoBehaviour
 
         if (promptObject != null)
         {
-            Canvas canvas = promptObject.GetComponentInParent<Canvas>();
-            if (canvas != null) parentCanvasRect = canvas.GetComponent<RectTransform>();
+            parentCanvas = promptObject.GetComponentInParent<Canvas>();   // NOVO
+            if (parentCanvas != null)
+            {
+                parentCanvasRect = parentCanvas.GetComponent<RectTransform>();
+                canvasCamera = parentCanvas.renderMode == RenderMode.ScreenSpaceOverlay
+                    ? null
+                    : parentCanvas.worldCamera;   // NOVO
+            }
+
+            mainRingImage = promptObject.GetComponent<UnityEngine.UI.Image>();
+            promptCanvasGroup = promptObject.GetComponent<CanvasGroup>();
+            if (promptCanvasGroup == null)
+                promptCanvasGroup = promptObject.AddComponent<CanvasGroup>();
         }
 
         if (promptText == null && promptObject != null)
@@ -50,6 +70,9 @@ public class InteractionUI : MonoBehaviour
 
     void Update()
     {
+        // Se estiver forçado a esconder (ex: minigame do boss), ignora todo o resto
+        if (isForcedHidden) return;
+
         if (PauseManager.IsPaused || InventoryUI.IsOpen || CraftingNpc.IsMenuOpen)
         {
             HidePrompt();
@@ -101,7 +124,6 @@ public class InteractionUI : MonoBehaviour
 
         if (closest != null)
         {
-            // Se mudou de alvo, atualiza os textos
             if (currentInteractable != closest)
             {
                 currentInteractable = closest;
@@ -109,9 +131,23 @@ public class InteractionUI : MonoBehaviour
 
                 if (promptText != null)
                     promptText.text = KeyBindings.Get(GameAction.Interact).DisplayName();
+            }
 
-                if (actionText != null)
-                    actionText.text = currentInteractable.GetInteractionName();
+            if (actionText != null)
+            {
+                string newActionName = currentInteractable.GetInteractionName();
+                if (actionText.text != newActionName)
+                    actionText.text = newActionName;
+            }
+
+            if (cooldownFill != null)
+            {
+                float progress = currentInteractable.GetCooldownProgress();
+                cooldownFill.enabled = progress < 1f;
+                cooldownFill.fillAmount = progress;
+
+                if (mainRingImage != null)
+                    mainRingImage.enabled = progress >= 1f;
             }
         }
         else
@@ -122,6 +158,8 @@ public class InteractionUI : MonoBehaviour
 
     void LateUpdate()
     {
+        if (isForcedHidden) return;
+
         if (PauseManager.IsPaused || InventoryUI.IsOpen || CraftingNpc.IsMenuOpen) return;
 
         if (currentTarget != null && promptObject != null && mainCamera != null && parentCanvasRect != null)
@@ -135,7 +173,7 @@ public class InteractionUI : MonoBehaviour
 
                 Vector2 localPoint;
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                    parentCanvasRect, screenPos, null, out localPoint
+                    parentCanvasRect, screenPos, canvasCamera, out localPoint
                 );
 
                 float bobY = Mathf.Sin(Time.unscaledTime * bobSpeed) * bobAmount;
@@ -146,6 +184,47 @@ public class InteractionUI : MonoBehaviour
                 if (promptObject.activeSelf) promptObject.SetActive(false);
             }
         }
+    }
+
+    // NOVO: Chamado pelo BossEncounterManager quando o minigame vai começar
+    public void ForceHidePrompt(float fadeDuration)
+    {
+        if (fadeCoroutine != null) StopCoroutine(fadeCoroutine);
+        isForcedHidden = true;
+        fadeCoroutine = StartCoroutine(FadeOutPromptRoutine(fadeDuration));
+    }
+
+    // NOVO: Chamado quando o Boss vai embora
+    public void ResetForceHide()
+    {
+        isForcedHidden = false;
+        if (fadeCoroutine != null)
+        {
+            StopCoroutine(fadeCoroutine);
+            fadeCoroutine = null;
+        }
+        if (promptCanvasGroup != null) promptCanvasGroup.alpha = 1f;
+    }
+
+    IEnumerator FadeOutPromptRoutine(float duration)
+    {
+        if (promptObject == null || promptCanvasGroup == null) yield break;
+
+        float startAlpha = promptCanvasGroup.alpha;
+        float t = 0f;
+
+        while (t < duration)
+        {
+            t += Time.deltaTime;
+            promptCanvasGroup.alpha = Mathf.Lerp(startAlpha, 0f, t / duration);
+            yield return null;
+        }
+
+        promptCanvasGroup.alpha = 0f;
+        promptObject.SetActive(false);
+
+        currentTarget = null;
+        currentInteractable = null;
     }
 
     public void AddNearby(IInteractable target)
@@ -160,13 +239,21 @@ public class InteractionUI : MonoBehaviour
             nearbyInteractables.Remove(target);
     }
 
+    public bool IsRegistered(IInteractable target)
+    {
+        return nearbyInteractables.Contains(target);
+    }
+
     public void HidePrompt()
     {
+        if (isForcedHidden) return; // Se estiver forçado, não deixa sobrescrever o fade
+
         currentTarget = null;
         currentInteractable = null;
-        if (promptObject != null)
-            promptObject.SetActive(false);
-        if (actionText != null)
-            actionText.text = "";
+        if (promptObject != null) promptObject.SetActive(false);
+        if (actionText != null) actionText.text = "";
+        if (cooldownFill != null) cooldownFill.enabled = false;
+
+        if (mainRingImage != null) mainRingImage.enabled = true;
     }
 }

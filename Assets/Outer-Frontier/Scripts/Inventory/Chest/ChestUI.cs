@@ -81,7 +81,17 @@ public class ChestUI : MonoBehaviour
     public void Close()
     {
         if (screenRoot != null) screenRoot.SetActive(false);
+
+        StorageChest chest = currentChest;
         currentChest = null;
+        playerInventory = null;
+
+        // Se alguém chamou Close() direto (sem passar por StorageChest.CloseChest),
+        // ainda assim garante que o baú pare de segurar o player.
+        // StorageChest.CloseChest já seta IsChestOpen = false antes de chamar Close(),
+        // então não há recursão infinita.
+        if (chest != null && StorageChest.IsChestOpen)
+            chest.CloseChest();
     }
 
     public void RefreshUI()

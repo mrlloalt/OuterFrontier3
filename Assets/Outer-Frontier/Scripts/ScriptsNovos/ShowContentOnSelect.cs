@@ -3,9 +3,9 @@ using UnityEngine.EventSystems;
 
 /// <summary>
 /// Coloque nos itens da coluna esquerda (Áudio, Gráficos, Controles).
-/// Ao selecionar o item, mostra o conteúdo dele e esconde os irmãos.
+/// Ao CLICAR no item, mostra o conteúdo dele e esconde os irmãos.
 /// </summary>
-public class ShowContentOnSelect : MonoBehaviour, ISelectHandler
+public class ShowContentOnSelect : MonoBehaviour, IPointerClickHandler, ISubmitHandler
 {
     [Tooltip("Conteúdo que este item mostra (ex: AudioContent).")]
     [SerializeField] GameObject content;
@@ -13,7 +13,19 @@ public class ShowContentOnSelect : MonoBehaviour, ISelectHandler
     [Tooltip("Pai dos conteúdos (ex: o objeto 'Content'). Se vazio, usa o pai do conteúdo.")]
     [SerializeField] Transform contentRoot;
 
-    public void OnSelect(BaseEventData eventData)
+    // Dispara quando o jogador clica com o mouse
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        ShowContent();
+    }
+
+    // Dispara quando o jogador aperta "Enter" ou "Espaço" no teclado/controle
+    public void OnSubmit(BaseEventData eventData)
+    {
+        ShowContent();
+    }
+
+    private void ShowContent()
     {
         if (content == null) return;
 

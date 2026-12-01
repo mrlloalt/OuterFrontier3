@@ -2,17 +2,6 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// Aviso visual do boss: vinheta escura nas bordas que cresce em direção ao centro
-/// enquanto pulsa no ritmo de um coração. Tem um "!!!" acima do player.
-///
-/// Funciona como um timer:
-///   - Fora do armário: o tempo avança (vinheta cresce).
-///   - Escondido: o tempo pausa, mas a vinheta retrai visualmente (alívio).
-///   - Sai do armário: a vinheta volta rapidamente pro ponto onde o tempo parou.
-///
-/// O tempo lógico (progress) e o visual (visualProgress) são separados.
-/// </summary>
 public class BossWarningOverlay : MonoBehaviour
 {
     [Header("Vinheta")]
@@ -20,30 +9,25 @@ public class BossWarningOverlay : MonoBehaviour
     public Sprite vignetteSprite;
 
     [Header("Progressão")]
-    [Tooltip("Duração do aviso. Se 0, usa o warningDuration do BossEncounterManager.")]
     public float duration = 0f;
 
-    [Tooltip("Escala no INÍCIO (sprite grande → buraco grande → quase nada escuro).")]
+    [Tooltip("Escala no INÍCIO (buraco grande).")]
     public float startScale = 8f;
 
-    [Tooltip("Escala no FIM (sprite menor → buraco pequeno → quase tudo escuro).")]
-    public float endScale = 3f;
+    [Tooltip("Escala no FIM (buraco pequeno, mais perto do centro).")]
+    public float endScale = 2f; // Diminuído de 3f para 2f para fechar mais o cerco
+
+    [Header("Comportamento ao Esconder")]
+    [Tooltip("Escala da vinheta quando o jogador está escondido (mantém o cerco fechado).")]
+    public float hidingScale = 3f;
+
+    [Tooltip("Velocidade que a vinheta se ajusta ao esconder/sair.")]
+    public float visualChangeSpeed = 2f;
 
     [Header("Pulso (batimento)")]
     public float pulseBPM = 72f;
-
-    [Range(0f, 0.3f)]
-    public float pulseScaleAmount = 0.05f;
-
-    [Range(0f, 0.5f)]
-    public float pulseAlphaAmount = 0.15f;
-
-    [Header("Velocidade visual (retração e volta)")]
-    [Tooltip("Tempo que a vinheta leva pra retrair quando o jogador se esconde.")]
-    public float retractDuration = 0.4f;
-
-    [Tooltip("Tempo que a vinheta leva pra voltar pro ponto do timer quando o jogador sai.")]
-    public float returnDuration = 0.4f;
+    [Range(0f, 0.3f)] public float pulseScaleAmount = 0.05f;
+    [Range(0f, 0.5f)] public float pulseAlphaAmount = 0.15f;
 
     [Header("Alert Icon (!!!)")]
     public RectTransform alertRoot;
@@ -62,9 +46,10 @@ public class BossWarningOverlay : MonoBehaviour
     Camera cam;
 
     bool active = false;
-    float progress = 0f;         // timer lógico (não retrocede)
-    float visualProgress = 0f;   // visual (retrai e volta)
+    float progress = 0f;
+    float currentBaseScale;
     float effectiveDuration = 10f;
+    Coroutine fadeCoroutine;
 
     void Awake()
     {
@@ -86,6 +71,7 @@ public class BossWarningOverlay : MonoBehaviour
             alertRoot.gameObject.SetActive(false);
 
         cam = Camera.main;
+        currentBaseScale = startScale;
     }
 
     void SetupVignette()
@@ -118,31 +104,17 @@ public class BossWarningOverlay : MonoBehaviour
 
     void UpdateProgress()
     {
-        // =========================================================
-        // 1. TIMER LÓGICO (progress)
-        // =========================================================
-        // Sempre avança enquanto o aviso está ativo. O jogador se esconder
-        // NÃO pausa o tempo — o boss vai chegar de qualquer jeito no fim
-        // do warningDuration. É o que dá a sensação de "tempo escorrendo".
+        // O timer lógico sempre avança
         float normalSpeed = effectiveDuration > 0f ? 1f / effectiveDuration : 1f;
         progress = Mathf.MoveTowards(progress, 1f, Time.deltaTime * normalSpeed);
 
-        // =========================================================
-        // 2. PROGRESSO VISUAL (visualProgress)
-        // =========================================================
-        // Escondido: retrai rápido pra 0 (alívio).
-        // Fora: sobe rápido de volta pro ponto do timer (progress).
-        float targetVisual = HidingSpot.PlayerIsHiding ? 0f : progress;
+        // Se estiver escondido, a vinheta se mantém em um tamanho fixo (hidingScale).
+        // Se não, ela cresce de startScale até endScale.
+        float targetScale = HidingSpot.PlayerIsHiding
+            ? hidingScale
+            : Mathf.Lerp(startScale, endScale, progress);
 
-        float visualSpeed = HidingSpot.PlayerIsHiding
-            ? 1f / Mathf.Max(0.0001f, retractDuration)
-            : 1f / Mathf.Max(0.0001f, returnDuration);
-
-        visualProgress = Mathf.MoveTowards(
-            visualProgress,
-            targetVisual,
-            Time.deltaTime * visualSpeed
-        );
+        currentBaseScale = Mathf.MoveTowards(currentBaseScale, targetScale, visualChangeSpeed * Time.deltaTime);
     }
 
     void UpdateVignette()
@@ -150,14 +122,11 @@ public class BossWarningOverlay : MonoBehaviour
         if (vignette == null) return;
 
         float canvasDiag = canvasRect != null
-     ? canvasRect.rect.size.magnitude * 1.2f   // 20% de folga
-     : Mathf.Sqrt(Screen.width * Screen.width + Screen.height * Screen.height) * 1.2f;
-
-        // Usa o VISUAL, não o lógico
-        float baseScale = Mathf.Lerp(startScale, endScale, visualProgress);
+            ? canvasRect.rect.size.magnitude * 1.2f
+            : Mathf.Sqrt(Screen.width * Screen.width + Screen.height * Screen.height) * 1.2f;
 
         float hb = HeartbeatPattern(Time.time);
-        float scaleWithPulse = baseScale * (1f + hb * pulseScaleAmount);
+        float scaleWithPulse = currentBaseScale * (1f + hb * pulseScaleAmount);
 
         vignette.rectTransform.sizeDelta = new Vector2(
             canvasDiag * scaleWithPulse,
@@ -232,13 +201,10 @@ public class BossWarningOverlay : MonoBehaviour
     public void ShowWarning()
     {
         if (active) return;
-
-        // Garante que o objeto está ativo antes de rodar a Coroutine
         gameObject.SetActive(true);
-
         active = true;
         progress = 0f;
-        visualProgress = 0f;
+        currentBaseScale = startScale;
 
         effectiveDuration = duration > 0f
             ? duration
@@ -246,16 +212,17 @@ public class BossWarningOverlay : MonoBehaviour
                 ? BossEncounterManager.Instance.warningDuration
                 : 10f);
 
-        if (alertRoot != null)
-            alertRoot.gameObject.SetActive(true);
+        if (alertRoot != null) alertRoot.gameObject.SetActive(true);
 
-        StartCoroutine(FadeIn());
+        if (fadeCoroutine != null) StopCoroutine(fadeCoroutine);   // NOVO
+        fadeCoroutine = StartCoroutine(FadeIn());                  // NOVO
     }
 
     public void HideWarning()
     {
         if (!active) return;
-        StartCoroutine(FadeOutAndHide());
+        if (fadeCoroutine != null) StopCoroutine(fadeCoroutine);   // NOVO
+        fadeCoroutine = StartCoroutine(FadeOutAndHide());          // NOVO
     }
 
     IEnumerator FadeIn()
@@ -268,34 +235,31 @@ public class BossWarningOverlay : MonoBehaviour
             yield return null;
         }
         canvasGroup.alpha = 1f;
+        fadeCoroutine = null;   // NOVO
     }
 
     IEnumerator FadeOutAndHide()
     {
         float startAlpha = canvasGroup.alpha;
         float t = 0f;
-
         while (t < fadeOutDuration)
         {
             t += Time.deltaTime;
             canvasGroup.alpha = Mathf.Lerp(startAlpha, 0f, t / fadeOutDuration);
             yield return null;
         }
-
         canvasGroup.alpha = 0f;
         active = false;
         progress = 0f;
-        visualProgress = 0f;
-
-        if (alertRoot != null)
-            alertRoot.gameObject.SetActive(false);
+        if (alertRoot != null) alertRoot.gameObject.SetActive(false);
+        fadeCoroutine = null;   // NOVO
     }
 
     public static Sprite GenerateVignetteSprite(
-    int size = 512,
-    float innerRadius = 0.06f,
-    float outerRadius = 0.18f
-)
+        int size = 512,
+        float innerRadius = 0.06f,
+        float outerRadius = 0.18f
+    )
     {
         Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
         tex.wrapMode = TextureWrapMode.Clamp;

@@ -363,8 +363,18 @@ public static class PauseSettingsBuilder
         TMP_Text t = NewText(name, parent, text, size, color, style, align);
         RectTransform rt = t.rectTransform;
         rt.anchorMin = Mid; rt.anchorMax = Mid; rt.sizeDelta = sz;
-        rt.pivot = left ? new Vector2(0.5f, 0.5f) : Mid;
-        rt.anchoredPosition = pos;
+
+        if (left)
+        {
+            // pivot na borda esquerda + posição compensada: o texto começa na esquerda da área
+            rt.pivot = new Vector2(0f, 0.5f);
+            rt.anchoredPosition = new Vector2(pos.x - sz.x / 2f, pos.y);
+        }
+        else
+        {
+            rt.pivot = Mid;
+            rt.anchoredPosition = pos;
+        }
         return t;
     }
 

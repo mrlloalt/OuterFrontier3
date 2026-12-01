@@ -98,22 +98,36 @@ public class MainMenu : MonoBehaviour
     public void StartNewGameInSlot(int slot)
     {
         if (loadingGame) return;
-
-        // Apaga o save antigo desse slot para começar do zero
-        SaveManager.Delete(slot);
+        if (!Application.CanStreamedLevelBeLoaded(gameSceneName))
+        {
+            Debug.LogError($"[MainMenu] Cena '{gameSceneName}' não está nas Build Settings.");
+            return;
+        }
 
         // Reseta todos os estados do jogo
         PlayerInventory.ResetAll();
         SaveManager.ResetWorldState();
+        ChestStorageManager.ResetAll();
         if (CheckpointManager.Instance != null) CheckpointManager.Instance.ClearCheckpoint();
         PlayerHunger.ResetSavedHunger();
 
         loadingGame = true;
         BrushButton.SelectionLocked = true;
 
-        // AQUI ESTÁ A CORREÇÃO: Usa o FadeController para rodar a corrotina
         MonoBehaviour host = fadeController != null ? (MonoBehaviour)fadeController : this;
-        host.StartCoroutine(LoadGameWithFade());
+        host.StartCoroutine(LoadNewGameWithFade(slot));
+    }
+
+    private IEnumerator LoadNewGameWithFade(int slot)
+    {
+        if (fadeController != null) yield return fadeController.FadeOut();
+
+        // Só apaga o save antigo DEPOIS que o fade rodou e a cena vai carregar de fato.
+        SaveManager.Delete(slot);
+        SceneManager.LoadScene(gameSceneName);
+
+        yield return null;
+        if (fadeController != null) yield return fadeController.FadeIn();
     }
 
     public void LoadSlot(int slot)
@@ -146,10 +160,10 @@ public class MainMenu : MonoBehaviour
 
     private IEnumerator LoadGameWithFade()
     {
-        yield return StartCoroutine(fadeController.FadeOut());
+        if (fadeController != null) yield return fadeController.FadeOut();
         SceneManager.LoadScene(gameSceneName);
         yield return null;
-        yield return StartCoroutine(fadeController.FadeIn());
+        if (fadeController != null) yield return fadeController.FadeIn();
     }
 
     public void QuitGame()
@@ -189,6 +203,7 @@ public class MainMenu : MonoBehaviour
     // ---------------------------------------------------------
     public void SetMusicVolume(float volume)
     {
+        if (audioMixer == null) return;
         audioMixer.SetFloat("MusicVolume", Mathf.Log10(Mathf.Max(volume, 0.0001f)) * 20f);
     }
 }

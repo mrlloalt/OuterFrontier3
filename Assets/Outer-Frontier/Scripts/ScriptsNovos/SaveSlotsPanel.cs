@@ -244,7 +244,7 @@ public class SaveSlotsPanel : MonoBehaviour
         }
         else
         {
-            // Modo Carregar Jogo normal
+            if (mainMenu == null) return;
             if (exists[slot]) mainMenu.LoadSlot(slot);
         }
     }

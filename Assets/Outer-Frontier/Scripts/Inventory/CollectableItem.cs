@@ -18,16 +18,26 @@ public class CollectableItem : MonoBehaviour, IInteractable
     public bool respawns = true;
     public float respawnTime = 300f;
 
-    private bool playerInRange = false;
+    // Marcado pelo script de drop: item dropado some de vez ao ser coletado
+    [HideInInspector] public bool isDropped;
+
     private PlayerInventory currentInventory;
     private string worldId;
+
     private Collider itemCollider;
     private Renderer[] itemRenderers;
+    private Light[] itemLights;
 
     void Awake()
     {
         itemCollider = GetComponent<Collider>();
         itemRenderers = GetComponentsInChildren<Renderer>();
+        itemLights = GetComponentsInChildren<Light>();
+
+        if (itemCollider != null) itemCollider.isTrigger = true;
+
+        foreach (Renderer r in itemRenderers) r.enabled = true;
+        foreach (Light l in itemLights) l.enabled = true;
 
         if (!respawns)
         {
@@ -48,6 +58,8 @@ public class CollectableItem : MonoBehaviour, IInteractable
         return "Pegar " + itemType.ToString();
     }
 
+    public float GetCooldownProgress() => 1f;
+
     public void Interact()
     {
         Collect();
@@ -63,7 +75,11 @@ public class CollectableItem : MonoBehaviour, IInteractable
         if (InteractionUI.Instance != null)
             InteractionUI.Instance.RemoveNearby(this);
 
-        playerInRange = false;
+        if (isDropped)
+        {
+            Destroy(gameObject);
+            return;
+        }
 
         if (respawns) StartCoroutine(RespawnRoutine());
         else
@@ -77,10 +93,12 @@ public class CollectableItem : MonoBehaviour, IInteractable
     {
         if (itemCollider != null) itemCollider.enabled = false;
         foreach (Renderer r in itemRenderers) r.enabled = false;
+        foreach (Light l in itemLights) l.enabled = false;
 
         yield return new WaitForSeconds(respawnTime);
 
         foreach (Renderer r in itemRenderers) r.enabled = true;
+        foreach (Light l in itemLights) l.enabled = true;
         if (itemCollider != null) itemCollider.enabled = true;
     }
 
@@ -96,7 +114,7 @@ public class CollectableItem : MonoBehaviour, IInteractable
             case ItemEffectType.CurarSanidade: player.GetComponent<PlayerSanity>()?.RecoverSanity(effectAmount); break;
             case ItemEffectType.RestaurarCalor:
                 var warmth = player.GetComponent<PlayerWarmth>();
-                if (warmth != null) warmth.currentWarmth = Mathf.Min(warmth.currentWarmth + effectAmount, warmth.maxWarmth);
+                if (warmth != null) warmth.RestoreWarmth(effectAmount);
                 break;
             case ItemEffectType.RestaurarOxigenio: player.GetComponent<PlayerOxygen>()?.RestoreOxygen(effectAmount); break;
             case ItemEffectType.RestaurarFome: player.GetComponent<PlayerHunger>()?.RestoreHunger(effectAmount); break;
@@ -107,9 +125,9 @@ public class CollectableItem : MonoBehaviour, IInteractable
     {
         if (other.CompareTag("Player"))
         {
-            playerInRange = true;
             currentInventory = other.GetComponentInParent<PlayerInventory>();
-            if (InteractionUI.Instance != null) InteractionUI.Instance.AddNearby(this);
+            if (InteractionUI.Instance != null)
+                InteractionUI.Instance.AddNearby(this);
         }
     }
 
@@ -117,9 +135,9 @@ public class CollectableItem : MonoBehaviour, IInteractable
     {
         if (other.CompareTag("Player"))
         {
-            playerInRange = false;
             currentInventory = null;
-            if (InteractionUI.Instance != null) InteractionUI.Instance.RemoveNearby(this);
+            if (InteractionUI.Instance != null)
+                InteractionUI.Instance.RemoveNearby(this);
         }
     }
 }

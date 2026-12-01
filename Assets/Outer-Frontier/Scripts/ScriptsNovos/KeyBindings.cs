@@ -5,7 +5,7 @@ using UnityEngine;
 public enum GameAction
 {
     MoveForward, MoveBack, MoveLeft, MoveRight, Run, Jump, Interact, Inventory, Flashlight,
-    MinigameLeft, MinigameRight, HotbarUse, Hotbar1, Hotbar2, Hotbar3, Hotbar4, Hotbar5
+    MinigameLeft, MinigameRight, HotbarUse, Hotbar1, Hotbar2, Hotbar3, Hotbar4, Hotbar5, HotbarDrop, Pause
 }
 
 [Serializable]
@@ -32,6 +32,10 @@ public struct KeyBinding
     {
         switch (k)
         {
+            case KeyCode.Escape: return "Esc";
+            case KeyCode.LeftControl: return "Ctrl";
+            case KeyCode.Return: return "Enter";
+            case KeyCode.RightShift: return "Shift Dir.";
             case KeyCode.LeftShift: return "Shift Esq.";
             case KeyCode.Space: return "Espaço";
             case KeyCode.Alpha1: return "1";
@@ -65,12 +69,14 @@ public static class KeyBindings
         { GameAction.Flashlight,    KeyBinding.FromKey(KeyCode.F) },
         { GameAction.MinigameLeft,  KeyBinding.FromMouse(0) },
         { GameAction.MinigameRight, KeyBinding.FromMouse(1) },
-        { GameAction.HotbarUse,     KeyBinding.FromKey(KeyCode.Q) },
+        { GameAction.HotbarUse,     KeyBinding.FromMouse(1) },
+        { GameAction.HotbarDrop,    KeyBinding.FromKey(KeyCode.Q) },
         { GameAction.Hotbar1,       KeyBinding.FromKey(KeyCode.Alpha1) },
         { GameAction.Hotbar2,       KeyBinding.FromKey(KeyCode.Alpha2) },
         { GameAction.Hotbar3,       KeyBinding.FromKey(KeyCode.Alpha3) },
         { GameAction.Hotbar4,       KeyBinding.FromKey(KeyCode.Alpha4) },
         { GameAction.Hotbar5,       KeyBinding.FromKey(KeyCode.Alpha5) },
+        { GameAction.Pause,         KeyBinding.FromKey(KeyCode.Escape) },
     };
 
     static GameAction? rebinding;
@@ -78,6 +84,8 @@ public static class KeyBindings
     static KeyBindingsRunner runner;
 
     public static bool IsRebinding => rebinding.HasValue;
+    static int rebindEndFrame = -1;
+    public static bool RebindEndedThisFrame => rebindEndFrame == Time.frameCount;
     static KeyBindings() { Load(); }
 
     public static KeyBinding Get(GameAction action) { if (bindings == null) Load(); return bindings[action]; }
@@ -97,6 +105,7 @@ public static class KeyBindings
     {
         if (!rebinding.HasValue) return;
         var a = rebinding.Value; rebinding = null;
+        rebindEndFrame = Time.frameCount;
         OnRebindCancelled?.Invoke(a);
     }
 
@@ -109,6 +118,7 @@ public static class KeyBindings
         if (conflict.HasValue) bindings[conflict.Value] = previous;
         bindings[action] = newBinding;
         rebinding = null;
+        rebindEndFrame = Time.frameCount;
         Save();
         OnBindingChanged?.Invoke(action);
         if (conflict.HasValue) OnBindingChanged?.Invoke(conflict.Value);
@@ -136,14 +146,24 @@ public static class KeyBindings
 
     static string PrefKey(GameAction a) => "bind_" + a;
     static void Save() { foreach (var kv in bindings) { string v = kv.Value.isMouse ? ("m" + kv.Value.mouseButton) : ((int)kv.Value.keyboard).ToString(); PlayerPrefs.SetString(PrefKey(kv.Key), v); } PlayerPrefs.Save(); }
-    static void Load() { bindings = new Dictionary<GameAction, KeyBinding>(); foreach (var kv in defaults) { string s = PlayerPrefs.GetString(PrefKey(kv.Key), ""); if (string.IsNullOrEmpty(s)) { bindings[kv.Key] = kv.Value; continue; } if (s[0] == 'm') bindings[kv.Key] = int.TryParse(s.Substring(1), out int mb) ? KeyBinding.FromMouse(mb) : kv.Value; else bindings[kv.Key] = int.TryParse(s, out int kc) ? KeyBinding.FromKey((KeyCode)kc) : kv.Value; } }
+    static void Load() { LoadSaved(); MigrateOldHotbarUse(); }
+
+    // Saves antigos guardavam "usar item" no Q, que agora é o drop
+    static void MigrateOldHotbarUse()
+    {
+        if (PlayerPrefs.HasKey(PrefKey(GameAction.HotbarDrop))) return;
+        KeyBinding use = bindings[GameAction.HotbarUse];
+        if (!use.isMouse && use.keyboard == KeyCode.Q) bindings[GameAction.HotbarUse] = KeyBinding.FromMouse(1);
+    }
+
+    static void LoadSaved() { bindings = new Dictionary<GameAction, KeyBinding>(); foreach (var kv in defaults) { string s = PlayerPrefs.GetString(PrefKey(kv.Key), ""); if (string.IsNullOrEmpty(s)) { bindings[kv.Key] = kv.Value; continue; } if (s[0] == 'm') bindings[kv.Key] = int.TryParse(s.Substring(1), out int mb) ? KeyBinding.FromMouse(mb) : kv.Value; else bindings[kv.Key] = int.TryParse(s, out int kc) ? KeyBinding.FromKey((KeyCode)kc) : kv.Value; } }
 
     static void EnsureRunner() { if (runner != null) return; var go = new GameObject("[KeyBindings]"); UnityEngine.Object.DontDestroyOnLoad(go); runner = go.AddComponent<KeyBindingsRunner>(); }
 
     internal static void ProcessRebindInput()
     {
         if (!rebinding.HasValue || Time.frameCount == rebindStartFrame) return;
-        if (Input.GetKeyDown(KeyCode.Escape)) { CancelRebind(); return; }
+        if (Input.GetKeyDown(KeyCode.Escape) && rebinding.Value != GameAction.Pause) { CancelRebind(); return; }
         for (int i = 0; i < 3; i++) if (Input.GetMouseButtonDown(i)) { CompleteRebind(KeyBinding.FromMouse(i)); return; }
         foreach (KeyCode kc in Enum.GetValues(typeof(KeyCode))) { if (kc == KeyCode.None || (kc >= KeyCode.Mouse0 && kc <= KeyCode.Mouse6)) continue; if (Input.GetKeyDown(kc)) { CompleteRebind(KeyBinding.FromKey(kc)); return; } }
     }

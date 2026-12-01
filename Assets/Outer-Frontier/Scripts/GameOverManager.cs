@@ -36,6 +36,9 @@ public class GameOverManager : MonoBehaviour
     private Coroutine fadeInCoroutine;
     private Image jumpscareImageComponent;
     private Color originalJumpscareColor;
+    private bool adultDeath;
+    private TMP_Text endingTitle;
+    private string originalTitleText;
 
     void Awake()
     {
@@ -56,6 +59,8 @@ public class GameOverManager : MonoBehaviour
 
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        // A cena de craft é carregada por cima: não pode resetar nada
+        if (mode == LoadSceneMode.Additive) return;
         ResetState();
         FindUIReferences();
     }
@@ -64,6 +69,8 @@ public class GameOverManager : MonoBehaviour
     {
         IsGameOver = false;
         Time.timeScale = 1f;
+        adultDeath = false;
+        if (endingTitle != null) { endingTitle.text = originalTitleText; endingTitle = null; }
         if (gameOverCoroutine != null) { StopCoroutine(gameOverCoroutine); gameOverCoroutine = null; }
         if (fadeInCoroutine != null) { StopCoroutine(fadeInCoroutine); fadeInCoroutine = null; }
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
@@ -112,6 +119,30 @@ public class GameOverManager : MonoBehaviour
         StartCoroutine(GameOverRoutine());
     }
 
+    /// <summary>Final ruim: o Adulto morreu de fome.</summary>
+    public void ShowAdultDeathEnding()
+    {
+        if (IsGameOver || DebugManager.GodMode) return;
+        adultDeath = true;
+        ShowGameOver(false);
+    }
+
+    private void ApplyAdultDeathTitle()
+    {
+        TMP_Text title = null;
+        foreach (TMP_Text candidate in gameOverPanel.GetComponentsInChildren<TMP_Text>(true))
+        {
+            if (candidate == timerText || candidate.GetComponentInParent<Button>(true) != null) continue;
+            if (title == null) title = candidate;
+            if (candidate.name == "GameOverText") { title = candidate; break; }
+        }
+        if (title == null) return;
+
+        endingTitle = title;
+        originalTitleText = title.text;
+        title.text = "FINAL RUIM\nO Adulto morreu";
+    }
+
     IEnumerator GameOverRoutine()
     {
         if (timerText != null) timerText.text = "";
@@ -124,7 +155,10 @@ public class GameOverManager : MonoBehaviour
             if (rb != null) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; rb.isKinematic = true; }
         }
 
-        if (jumpscareImageComponent != null)
+        // Na morte do Adulto não tem susto
+        bool useJumpscare = !adultDeath && jumpscareImageComponent != null;
+
+        if (useJumpscare)
         {
             jumpscareImageComponent.gameObject.SetActive(true);
             jumpscareImageComponent.transform.SetAsLastSibling();
@@ -132,7 +166,7 @@ public class GameOverManager : MonoBehaviour
         }
 
         // 1. Segura a tela vermelha
-        yield return new WaitForSecondsRealtime(redScreenDuration);
+        if (useJumpscare) yield return new WaitForSecondsRealtime(redScreenDuration);
 
         // =========================================================
         // AQUI SIM: Congela o jogo logo após o susto vermelho
@@ -140,7 +174,7 @@ public class GameOverManager : MonoBehaviour
         Time.timeScale = 0f;
 
         // 2. Faz o fade pro preto
-        if (jumpscareImageComponent != null)
+        if (useJumpscare)
         {
             float fadeTimer = 0f;
             float fadeDuration = 0.5f;
@@ -160,6 +194,7 @@ public class GameOverManager : MonoBehaviour
         {
             gameOverPanel.SetActive(true);
             gameOverPanel.transform.SetAsLastSibling();
+            if (adultDeath) ApplyAdultDeathTitle();
             Canvas panelCanvas = gameOverPanel.GetComponent<Canvas>();
             if (panelCanvas == null) panelCanvas = gameOverPanel.AddComponent<Canvas>();
             panelCanvas.overrideSorting = true;
@@ -187,6 +222,12 @@ public class GameOverManager : MonoBehaviour
         {
             gameOverCoroutine = StartCoroutine(GameOverSequence());
         }
+        else if (adultDeath)
+        {
+            if (timerText != null) timerText.text = "Voltando ao menu...";
+            yield return new WaitForSecondsRealtime(restartDelay);
+            if (adultDeath) ReturnToMenu();
+        }
         else
         {
             if (timerText != null) timerText.text = "";
@@ -213,6 +254,8 @@ public class GameOverManager : MonoBehaviour
         HidingSpot.ResetHidingState();
         PlayerHunger.ResetSavedHunger();
         PlayerInventory.ResetAll();
+        AdultStatusManager.ResetForNewGame();
+        ChestStorageManager.ResetAll();
         string currentScene = SceneManager.GetActiveScene().name;
         SceneManager.LoadScene(currentScene);
     }
@@ -221,6 +264,7 @@ public class GameOverManager : MonoBehaviour
     {
         if (gameOverCoroutine != null) { StopCoroutine(gameOverCoroutine); gameOverCoroutine = null; }
         Time.timeScale = 1f;
+        adultDeath = false; // evita voltar ao menu duas vezes
         StartCoroutine(ReturnToMenuRoutine());
 
     }
@@ -229,6 +273,8 @@ public class GameOverManager : MonoBehaviour
     {
         HidingSpot.ResetHidingState();
         if (BossEncounterManager.Instance != null) BossEncounterManager.Instance.CancelCurrentEncounter();
+        // Depois do final ruim, o próximo jogo começa com o Adulto alimentado
+        if (AdultStatusManager.CurrentHunger <= 0f) AdultStatusManager.ResetForNewGame();
         Time.timeScale = 1f;
         if (FadeManager.Instance != null && FadeManager.Instance.fadeImage != null)
         {

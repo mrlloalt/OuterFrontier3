@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
@@ -29,6 +30,7 @@ public sealed class InventoryUI : MonoBehaviour
     private GameObject equipmentHudRoot;
 
     public static bool IsOpen { get; private set; } = false;
+    public static bool IsAnyOpen => IsOpen;
 
     private PlayerInventory playerInventory;
     private bool isOpen;
@@ -45,6 +47,8 @@ public sealed class InventoryUI : MonoBehaviour
     private readonly List<InventorySlotView> equipmentSlotViews = new List<InventorySlotView>();
     private readonly List<ItemType?> slotOrder = new List<ItemType?>();
     private ItemType? selectedItem;
+    private PlayerWarmth playerWarmth;    // NOVO
+    private PlayerOxygen playerOxygen;    // NOVO
 
     private void Start()
     {
@@ -54,6 +58,8 @@ public sealed class InventoryUI : MonoBehaviour
         {
             playerInventory = player.GetComponentInParent<PlayerInventory>();
             playerSanity = player.GetComponentInParent<PlayerSanity>();
+            playerWarmth = player.GetComponentsInParent<PlayerWarmth>().FirstOrDefault();
+            playerOxygen = player.GetComponentsInParent<PlayerOxygen>().FirstOrDefault();
         }
 
         if (playerInventory != null) playerInventory.OnInventoryChanged += UpdateUI;
@@ -92,6 +98,14 @@ public sealed class InventoryUI : MonoBehaviour
         if (equipmentHudRoot != null) equipmentHudRoot.SetActive(isOpen);
 
         if (isOpen) UpdateUI();
+    }
+
+    public void CloseInventory()
+    {
+        isOpen = false;
+        IsOpen = false;
+        if (screenRoot != null) screenRoot.SetActive(false);
+        if (equipmentHudRoot != null) equipmentHudRoot.SetActive(false);
     }
 
     public void UpdateUI()
@@ -300,6 +314,12 @@ public sealed class InventoryUI : MonoBehaviour
             case ItemType.Battery:
                 var flashlight = playerInventory.GetComponent<Flashlight>();
                 if (flashlight != null) { flashlight.Recharge(100f); consumed = true; }
+                break;
+            case ItemType.WarmDrink:
+                if (playerWarmth != null) { playerWarmth.RestoreWarmth(50f); consumed = true; }
+                break;
+            case ItemType.OxygenTank:
+                if (playerOxygen != null) { playerOxygen.RestoreOxygen(50f); consumed = true; }
                 break;
         }
 

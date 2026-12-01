@@ -12,6 +12,7 @@ public class HotbarController : MonoBehaviour
     public float selectedScale = 1.15f;
     public float scaleLerpSpeed = 12f;
     public float medicalKitHealAmount = 50f;
+    public float dropCooldown = 0.3f;
 
     public List<ItemType?> slots = new List<ItemType?>();
     public RectTransform[] slotRects = new RectTransform[5];
@@ -21,8 +22,14 @@ public class HotbarController : MonoBehaviour
     public Sprite[] iconSprites;
 
     int selectedIndex = -1;
+    float nextDropTime;
+
+    // Item do slot selecionado (null se a mão estiver vazia)
+    public ItemType? SelectedItem =>
+        selectedIndex >= 0 && selectedIndex < slots.Count ? slots[selectedIndex] : null;
     PlayerSanity playerSanity;
     PlayerWarmth playerWarmth;
+    private PlayerOxygen playerOxygen;   // NOVO campo da classe
 
     void Awake()
     {
@@ -31,10 +38,9 @@ public class HotbarController : MonoBehaviour
         if (hud == null) hud = FindFirstObjectByType<GameplayHUD>();
         playerSanity = GetComponent<PlayerSanity>();
         playerWarmth = GetComponent<PlayerWarmth>();
+        playerOxygen = GetComponent<PlayerOxygen>();   // NOVO
 
-        while (slots.Count < PlayerInventory.EquipmentSlotCount)
-            slots.Add(null);
-
+        while (slots.Count < PlayerInventory.EquipmentSlotCount) slots.Add(null);
         SelectSlot(0);
     }
 
@@ -72,6 +78,7 @@ public class HotbarController : MonoBehaviour
         HandleSlotKeys();
         HandleScroll();
         HandleUse();
+        HandleDrop();
         AnimateSlotScales();
     }
 
@@ -99,6 +106,26 @@ public class HotbarController : MonoBehaviour
     void HandleUse()
     {
         if (KeyBindings.GetDown(GameAction.HotbarUse)) UseSelected();
+    }
+
+    void HandleDrop()
+    {
+        if (KeyBindings.GetDown(GameAction.HotbarDrop)) DropSelected();
+    }
+
+    // Q dropa 1 unidade; Ctrl + Q dropa a pilha inteira
+    public void DropSelected()
+    {
+        if (inventory == null) return;
+        if (selectedIndex < 0 || selectedIndex >= slots.Count || !slots[selectedIndex].HasValue) return;
+
+        if (Time.time < nextDropTime) return;
+        nextDropTime = Time.time + dropCooldown;
+
+        bool dropAll = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+        int amount = dropAll ? inventory.GetEquippedQuantity(selectedIndex) : 1;
+
+        inventory.DropItemFromEquipment(selectedIndex, amount);
     }
 
     public void SelectSlot(int index)

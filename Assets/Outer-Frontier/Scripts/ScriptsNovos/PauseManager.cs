@@ -22,20 +22,27 @@ public class PauseManager : MonoBehaviour
 
     void Update()
     {
-        // No menu principal o Esc não abre o pause
+        // No menu principal o pause não abre
         if (SceneManager.GetActiveScene().name == menuSceneName) return;
         if (PauseSettingsMenu.EscapeConsumedThisFrame) return;
         if (PauseSaveMenu.EscapeConsumedThisFrame) return;
         if (CraftingNpc.IsMenuOpen || CraftingNpc.EscapeConsumedThisFrame)
             return;
+        // Não pausa/despausa enquanto o jogador está trocando uma tecla
+        if (KeyBindings.IsRebinding || KeyBindings.RebindEndedThisFrame) return;
 
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (KeyBindings.GetDown(GameAction.Pause))
             TogglePause();
     }
 
     void TogglePause()
     {
-        if (isPaused) ResumeGame();
+        if (isPaused)
+        {
+            // Com um submenu no lugar do painel principal, ignora a tecla
+            if (!pausePanel.activeInHierarchy) return;
+            ResumeGame();
+        }
         else PauseGame();
     }
 
@@ -45,6 +52,7 @@ public class PauseManager : MonoBehaviour
         IsPaused = true;
         pausePanel.SetActive(true);
         BrushButton.SelectionLocked = false;
+        AdultStatusManager.HideAutomaticDialogue();
         Time.timeScale = 0f;
     }
 
@@ -61,6 +69,7 @@ public class PauseManager : MonoBehaviour
         IsPaused = false;
         pausePanel.SetActive(false);
         Time.timeScale = 1f;
+        BrushButton.SelectionLocked = false;
     }
 
     /// <summary>Ligue no OnClick do botão "Menu principal".</summary>

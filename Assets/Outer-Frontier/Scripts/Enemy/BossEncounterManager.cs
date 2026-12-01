@@ -33,7 +33,7 @@ public class BossEncounterManager : MonoBehaviour
     private bool encounterInProgress = false;
     public bool BossIsSearching { get; private set; } = false;
     private Coroutine randomEncounterCoroutine;
-    private Coroutine activeEncounterCoroutine; // NOVO: Rastreia a corrotina atual
+    private Coroutine activeEncounterCoroutine;
 
     private bool IsPlayerInHouse() => SceneManager.GetActiveScene().name == "InHouse";
 
@@ -60,8 +60,11 @@ public class BossEncounterManager : MonoBehaviour
 
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        HidingSpot.ResetHidingState(); FindSceneReferences();
-        encounterInProgress = false; BossIsSearching = false;
+        CancelCurrentEncounter();   // NOVO: cancela qualquer encounter pendente antes de trocar referências
+        HidingSpot.ResetHidingState();
+        FindSceneReferences();
+        encounterInProgress = false;
+        BossIsSearching = false;
         if (boss != null) boss.SetActive(false);
         if (randomEncountersEnabled) StartRandomEncounterLoop();
     }
@@ -99,7 +102,12 @@ public class BossEncounterManager : MonoBehaviour
     {
         while (true)
         {
-            if (IsPlayerInHouse() || GameOverManager.IsGameOver) { yield return null; continue; }
+            // CORRIGIDO: era yield return null (busy loop), agora espera 1s
+            if (IsPlayerInHouse() || GameOverManager.IsGameOver)
+            {
+                yield return new WaitForSeconds(1f);
+                continue;
+            }
             float waitTime = Random.Range(minRandomTime, maxRandomTime);
             yield return new WaitForSeconds(waitTime);
             if (!GameOverManager.IsGameOver && !encounterInProgress && !IsPlayerInHouse()) TriggerEncounter();
@@ -110,11 +118,9 @@ public class BossEncounterManager : MonoBehaviour
     public void TriggerEncounter()
     {
         if (GameOverManager.IsGameOver || encounterInProgress || IsPlayerInHouse() || IsPlayerProtectedByFire()) return;
-
         activeEncounterCoroutine = StartCoroutine(EncounterRoutine());
     }
 
-    // NOVO: Função para matar a corrotina e limpar tudo
     public void CancelCurrentEncounter()
     {
         if (activeEncounterCoroutine != null)
@@ -130,7 +136,9 @@ public class BossEncounterManager : MonoBehaviour
         if (breathingMinigame != null) breathingMinigame.StopMinigame();
         if (boss != null) boss.SetActive(false);
 
-        Debug.Log("[BOSS] Encontro cancelado forçadamente.");
+        if (InteractionUI.Instance != null) InteractionUI.Instance.ResetForceHide();
+
+        Debug.Log("[BOSS] Encontro cancelado.");
     }
 
     IEnumerator EncounterRoutine()
@@ -165,7 +173,9 @@ public class BossEncounterManager : MonoBehaviour
     {
         BossIsSearching = true;
         if (IsPlayerInHouse()) { BossIsSearching = false; if (boss != null) boss.SetActive(false); yield break; }
-        if (boss == null || bossSpawnPoint == null) FindSceneReferences();
+        // CORRIGIDO: não re-chama FindSceneReferences (já rodou no OnSceneLoaded).
+        // Se o boss não existe nesta cena, simplesmente não há o que fazer.
+        if (boss == null || bossSpawnPoint == null) { BossIsSearching = false; yield break; }
         if (boss != null) boss.SetActive(false);
 
         Transform currentSpawnPoint = HidingSpot.CurrentBossSpawnPoint;
@@ -182,6 +192,7 @@ public class BossEncounterManager : MonoBehaviour
         if (!HidingSpot.PlayerIsHiding)
         {
             BossIsSearching = false; if (boss != null) boss.SetActive(false);
+            if (InteractionUI.Instance != null) InteractionUI.Instance.ResetForceHide();
             if (GameOverManager.Instance != null) GameOverManager.Instance.ShowGameOver();
             yield break;
         }
@@ -190,6 +201,8 @@ public class BossEncounterManager : MonoBehaviour
 
         CanvasGroup canvasGroup = breathingMinigame.GetComponent<CanvasGroup>();
         if (canvasGroup != null) canvasGroup.alpha = 0f;
+
+        if (InteractionUI.Instance != null) InteractionUI.Instance.ForceHidePrompt(1.5f);
 
         breathingMinigame.gameObject.SetActive(true);
         breathingMinigame.StartMinigame();
@@ -204,6 +217,7 @@ public class BossEncounterManager : MonoBehaviour
             if (!HidingSpot.PlayerIsHiding)
             {
                 BossIsSearching = false; breathingMinigame.StopMinigame(); if (boss != null) boss.SetActive(false);
+                if (InteractionUI.Instance != null) InteractionUI.Instance.ResetForceHide();
                 if (GameOverManager.Instance != null) GameOverManager.Instance.ShowGameOver();
                 yield break;
             }
@@ -215,6 +229,7 @@ public class BossEncounterManager : MonoBehaviour
         if (!breathingMinigame.MinigameWon)
         {
             BossIsSearching = false; if (boss != null) boss.SetActive(false);
+            if (InteractionUI.Instance != null) InteractionUI.Instance.ResetForceHide();
             if (GameOverManager.Instance != null) GameOverManager.Instance.ShowGameOver();
             yield break;
         }
@@ -222,5 +237,7 @@ public class BossEncounterManager : MonoBehaviour
         yield return new WaitForSeconds(timeBeforeLeaving);
         if (boss != null) boss.SetActive(false);
         BossIsSearching = false;
+
+        if (InteractionUI.Instance != null) InteractionUI.Instance.ResetForceHide();
     }
 }

@@ -8,7 +8,7 @@ public class PlayerMovement : MonoBehaviour
     public float rotationSpeed = 15f;
 
     [Header("Física e Gravidade")]
-    public float extraGravity = 2000f; // Mantém ele no chão com força total
+    public float extraGravity = 2000f;
     public LayerMask groundLayer;
     public float groundCheckDistance = 0.2f;
     public float groundCheckRadius = 0.3f;
@@ -21,6 +21,7 @@ public class PlayerMovement : MonoBehaviour
     public Transform cameraTransform;
 
     [Header("Fome")]
+    [Tooltip("Reservado para uso futuro (ex: modificador de velocidade). Hoje não afeta o movimento.")]
     public PlayerHunger hunger;
 
     [Header("Animação")]
@@ -53,10 +54,25 @@ public class PlayerMovement : MonoBehaviour
         if (cameraTransform == null && Camera.main != null)
             cameraTransform = Camera.main.transform;
 
-        // Dica: Travar o Rigidbody pra ele não tombar
         rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
-
         currentStamina = maxStamina;
+    }
+
+    // Chamado quando o script é desativado (ex: transição de cena)
+    void OnDisable()
+    {
+        StopMovement();
+    }
+
+    // Para o personagem na hora, mesmo com Shift e WASD pressionados
+    public void StopMovement()
+    {
+        moveDirection = Vector3.zero;
+        isRunning = false;
+        currentSpeed = 0f;
+
+        if (rb != null && !rb.isKinematic) rb.linearVelocity = Vector3.zero;
+        if (animator != null && animator.isActiveAndEnabled) animator.SetFloat("Speed", 0f);
     }
 
     void Update()
@@ -65,7 +81,6 @@ public class PlayerMovement : MonoBehaviour
         {
             moveDirection = Vector3.zero; isRunning = false; currentSpeed = 0f;
             if (rb != null && !rb.isKinematic) rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
-
             UpdateAnimator();
             HandleStamina();
             return;
@@ -93,8 +108,7 @@ public class PlayerMovement : MonoBehaviour
         Vector3 inputDir = new Vector3(horizontal, 0f, vertical).normalized;
         bool isMoving = inputDir.magnitude >= 0.1f;
 
-        if (hunger != null) isRunning = wantsToRun && isMoving;
-        else isRunning = wantsToRun && isMoving;
+        isRunning = wantsToRun && isMoving;
 
         if (isMoving && cameraTransform != null)
         {
@@ -113,12 +127,7 @@ public class PlayerMovement : MonoBehaviour
         {
             currentStamina -= staminaDrainRate * Time.deltaTime;
             regenTimer = regenDelay;
-
-            if (currentStamina <= 0f)
-            {
-                currentStamina = 0f;
-                IsExhausted = true;
-            }
+            if (currentStamina <= 0f) { currentStamina = 0f; IsExhausted = true; }
         }
         else
         {
@@ -135,45 +144,33 @@ public class PlayerMovement : MonoBehaviour
     void FixedUpdate()
     {
         if (HidingSpot.PlayerIsHiding) return;
-
-        // Puxa o jogador pro chão com força para ele não voar se encostar em algo
         rb.AddForce(Vector3.down * extraGravity, ForceMode.Acceleration);
-
         MoveCharacter();
     }
 
     void MoveCharacter()
     {
-        // Zera a velocidade Y para o player não ter movimento vertical
         float currentYVelocity = Mathf.Min(rb.linearVelocity.y, 0f);
 
         if (moveDirection.magnitude >= 0.1f && !isHittingWall)
         {
             Vector3 targetVelocity = moveDirection * currentSpeed;
-
             rb.linearVelocity = new Vector3(targetVelocity.x, currentYVelocity, targetVelocity.z);
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(moveDirection), rotationSpeed * Time.deltaTime);
         }
-        else
-        {
-            // Se bater na parede ou soltar o botão, zera o X e Z
-            rb.linearVelocity = new Vector3(0f, currentYVelocity, 0f);
-        }
+        else rb.linearVelocity = new Vector3(0f, currentYVelocity, 0f);
     }
 
     void CheckWall()
     {
         isHittingWall = false;
-
         if (moveDirection.magnitude < 0.1f || playerCollider == null) return;
 
         float radius = playerCollider.bounds.extents.x * 0.8f;
         Vector3 origin = transform.position + Vector3.up * (playerCollider.bounds.size.y * 0.4f);
 
         if (Physics.SphereCast(origin, radius, moveDirection, out RaycastHit hit, wallCheckDistance * 10f, obstacleLayer))
-        {
             isHittingWall = true;
-        }
     }
 
     void UpdateAnimator()

@@ -7,7 +7,7 @@ using System.Collections;
 
 /// <summary>
 /// Faz SO a parte visual do botao SALVAR do menu de pause:
-///   clicou em Salvar -> o menu PAUSADO desliza para a esquerda e os 3 slots aparecem a direita.
+///   clicou em Salvar -> os 3 slots aparecem a esquerda do menu (que fica na direita).
 ///   ESC (ou clicar em Salvar de novo) -> tudo volta.
 /// Clicar num slot SALVA o jogo (SaveManager). Se o slot ja tem save, o 1o clique pede
 /// confirmacao ("SOBRESCREVER? CLIQUE DE NOVO") e o 2o clique grava.
@@ -29,8 +29,8 @@ public class PauseSaveMenu : MonoBehaviour
     public Button[] slotButtons = new Button[3];
 
     [Header("Animacao")]
-    [Tooltip("Posicao X do menu PAUSADO quando os slots estao abertos (a posicao normal e lida do prefab).")]
-    public float menuLeftX = -313f;
+    [Tooltip("Espaco entre o painel de slots e o menu da direita.")]
+    public float saveGap = 10f;
     public float duration = 0.35f;
     [Tooltip("Quanto o painel de slots desliza ate chegar na posicao.")]
     public float saveSlideDistance = 60f;
@@ -65,7 +65,7 @@ public class PauseSaveMenu : MonoBehaviour
     int messageSlot = -1;
     float messageUntil;
     CanvasGroup saveGroup;
-    float menuCenterX, saveOpenX;
+    float saveOpenX;
     bool saveOpen;
     float t; // 0 = fechado, 1 = aberto
 
@@ -78,6 +78,11 @@ public class PauseSaveMenu : MonoBehaviour
             var f = menuPanel.Find("Btn_Salvar");
             if (f != null) saveButton = f.GetComponent<Button>();
         }
+        // Menu na direita, com logo, objetivo e dica
+        PauseRightLayout layout = GetComponent<PauseRightLayout>();
+        if (layout == null) layout = gameObject.AddComponent<PauseRightLayout>();
+        layout.Build(menuPanel);
+
         if (savePanel != null)
         {
             for (int i = 0; i < slotButtons.Length; i++)
@@ -88,9 +93,8 @@ public class PauseSaveMenu : MonoBehaviour
             }
             saveGroup = savePanel.GetComponent<CanvasGroup>();
             if (saveGroup == null) saveGroup = savePanel.gameObject.AddComponent<CanvasGroup>();
-            saveOpenX = savePanel.anchoredPosition.x;
+            PlaceSavePanel(layout.panelWidth);
         }
-        if (menuPanel != null) menuCenterX = menuPanel.anchoredPosition.x;
 
         if (menuPanel == null || savePanel == null || saveButton == null)
         {
@@ -124,6 +128,22 @@ public class PauseSaveMenu : MonoBehaviour
 
         // Mostra o que existe em disco (sem save = VAZIO; o texto de exemplo do prefab e apagado)
         RefreshSlots();
+    }
+
+    /// <summary>Encosta o painel de slots a esquerda do menu.</summary>
+    void PlaceSavePanel(float menuWidth)
+    {
+        Vector2 size = savePanel.anchorMin == savePanel.anchorMax ? savePanel.sizeDelta : savePanel.rect.size;
+        saveOpenX = -(menuWidth + saveGap);
+
+        savePanel.anchorMin = savePanel.anchorMax = savePanel.pivot = new Vector2(1f, 0.5f);
+        savePanel.sizeDelta = size;
+        savePanel.anchoredPosition = new Vector2(saveOpenX, 0f);
+
+        // Desenha atras do menu, para parecer que sai de tras dele
+        if (menuPanel != null && savePanel.parent == menuPanel.parent &&
+            savePanel.GetSiblingIndex() > menuPanel.GetSiblingIndex())
+            savePanel.SetSiblingIndex(menuPanel.GetSiblingIndex());
     }
 
     /// <summary>Le os saves em disco e atualiza o texto dos 3 slots.</summary>
@@ -174,7 +194,7 @@ public class PauseSaveMenu : MonoBehaviour
 
     void OnEnable()
     {
-        // Pause reaberto: sempre comeca com so o menu, centralizado
+        // Pause reaberto: sempre comeca com so o menu
         saveOpen = false;
         t = 0f;
         armedSlot = -1;
@@ -189,7 +209,7 @@ public class PauseSaveMenu : MonoBehaviour
 
     void SetupNavigation()
     {
-        // Slots: cima/baixo entre eles, esquerda volta para o botao Salvar
+        // Slots: cima/baixo entre eles, direita volta para o botao Salvar
         for (int i = 0; i < slotButtons.Length; i++)
         {
             Button b = slotButtons[i];
@@ -197,14 +217,14 @@ public class PauseSaveMenu : MonoBehaviour
             Navigation n = new Navigation { mode = Navigation.Mode.Explicit };
             n.selectOnUp = i > 0 ? slotButtons[i - 1] : null;
             n.selectOnDown = i < slotButtons.Length - 1 ? slotButtons[i + 1] : null;
-            n.selectOnLeft = saveButton;
+            n.selectOnRight = saveButton;
             b.navigation = n;
         }
-        // Salvar: direita entra nos slots (o resto continua como estava)
+        // Salvar: esquerda entra nos slots (o resto continua como estava)
         Navigation s = new Navigation { mode = Navigation.Mode.Explicit };
         s.selectOnUp = saveButton.FindSelectableOnUp();
         s.selectOnDown = saveButton.FindSelectableOnDown();
-        s.selectOnRight = slotButtons.Length > 0 ? slotButtons[0] : null;
+        s.selectOnLeft = slotButtons.Length > 0 ? slotButtons[0] : null;
         saveButton.navigation = s;
     }
 
@@ -351,10 +371,6 @@ public class PauseSaveMenu : MonoBehaviour
     void Apply()
     {
         float e = Mathf.SmoothStep(0f, 1f, t);
-
-        Vector2 m = menuPanel.anchoredPosition;
-        m.x = Mathf.Lerp(menuCenterX, menuLeftX, e);
-        menuPanel.anchoredPosition = m;
 
         Vector2 s = savePanel.anchoredPosition;
         s.x = saveOpenX + saveSlideDistance * (1f - e);

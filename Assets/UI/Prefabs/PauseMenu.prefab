@@ -237,7 +237,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -498,7 +498,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4289111718
   m_fontColor: {r: 0.65, g: 0.65, b: 0.65, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -511,7 +511,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -952,6 +952,10 @@ MonoBehaviour:
   selectedScale: 1.1
   selectedYOffset: 10
   animationSpeed: 15
+  clickScale: 0.85
+  clickColor: {r: 0.7, g: 0.7, b: 0.7, a: 1}
+  clickDownDuration: 0.05
+  clickUpDuration: 0.15
   keepHighlightWhileInside: {fileID: 0}
 --- !u!1 &1399455576700150833
 GameObject:
@@ -972,7 +976,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &6838453528946701807
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1096,6 +1100,10 @@ MonoBehaviour:
   selectedScale: 1.1
   selectedYOffset: 10
   animationSpeed: 15
+  clickScale: 0.85
+  clickColor: {r: 0.7, g: 0.7, b: 0.7, a: 1}
+  clickDownDuration: 0.05
+  clickUpDuration: 0.15
   keepHighlightWhileInside: {fileID: 0}
 --- !u!1 &1644720248854844575
 GameObject:
@@ -1595,7 +1603,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -2062,6 +2070,10 @@ MonoBehaviour:
   selectedScale: 1.1
   selectedYOffset: 10
   animationSpeed: 15
+  clickScale: 0.85
+  clickColor: {r: 0.7, g: 0.7, b: 0.7, a: 1}
+  clickDownDuration: 0.05
+  clickUpDuration: 0.15
   keepHighlightWhileInside: {fileID: 0}
 --- !u!1 &3191933792886075082
 GameObject:
@@ -2405,6 +2417,10 @@ MonoBehaviour:
   selectedScale: 1.1
   selectedYOffset: 10
   animationSpeed: 15
+  clickScale: 0.85
+  clickColor: {r: 0.7, g: 0.7, b: 0.7, a: 1}
+  clickDownDuration: 0.05
+  clickUpDuration: 0.15
   keepHighlightWhileInside: {fileID: 0}
 --- !u!1 &4679412716257892984
 GameObject:
@@ -2624,6 +2640,10 @@ MonoBehaviour:
   selectedScale: 1.1
   selectedYOffset: 10
   animationSpeed: 15
+  clickScale: 0.85
+  clickColor: {r: 0.7, g: 0.7, b: 0.7, a: 1}
+  clickDownDuration: 0.05
+  clickUpDuration: 0.15
   keepHighlightWhileInside: {fileID: 0}
 --- !u!1 &4761308247787376120
 GameObject:
@@ -3260,7 +3280,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -3874,7 +3894,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -4011,7 +4031,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -4321,7 +4341,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2

@@ -1,20 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-/// <summary>
-/// Painel de CONFIGURACOES do menu de pause.
-/// Fica no objeto raiz do prefab PauseSettings (que vem DESLIGADO).
-///
-/// Como ligar:
-///   Btn_Configuracoes (do PauseMenu) > OnClick > arraste o objeto PauseSettings > PauseSettingsMenu > Open()
-///   (o botao Voltar do painel ja vem ligado ao Close()).
-///
-/// Ao abrir, esconde o MenuPanel do pause; ao fechar, ele volta.
-/// ESC fecha o painel (se estiver remapeando uma tecla, o ESC so cancela o remapeamento).
-///
-/// IMPORTANTE: no comeco do Update() do PauseManager, junto com as outras linhas, adicione:
-///     if (PauseSettingsMenu.EscapeConsumedThisFrame) return;
-/// </summary>
 [DefaultExecutionOrder(-100)]
 public class PauseSettingsMenu : MonoBehaviour
 {
@@ -28,6 +14,17 @@ public class PauseSettingsMenu : MonoBehaviour
 
     public void Open()
     {
+        // NOVO: Fecha o menu de Save se ele estiver aberto
+        PauseSaveMenu saveMenu = GetComponentInParent<PauseSaveMenu>();
+        if (saveMenu == null) saveMenu = FindFirstObjectByType<PauseSaveMenu>();
+        if (saveMenu != null)
+        {
+            saveMenu.CloseSave();
+            // Como a coroutine de fechar o save pode demorar 1 frame, desativamos ele na marra
+            GameObject savePanel = GameObject.Find("SavePanel");
+            if (savePanel != null) savePanel.SetActive(false);
+        }
+
         if (menuPanel == null && transform.parent != null)
         {
             Transform f = transform.parent.Find("MenuPanel");
@@ -35,7 +32,6 @@ public class PauseSettingsMenu : MonoBehaviour
         }
         if (menuPanel != null) menuPanel.SetActive(false);
 
-        // Nao deixa o ESC que abriu/fechou alguma coisa vazar neste frame
         consumedFrame = Time.frameCount;
         rebindingPrev = false;
         gameObject.SetActive(true);
@@ -68,7 +64,6 @@ public class PauseSettingsMenu : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             consumedFrame = Time.frameCount;
-            // Se estava remapeando, o ESC so cancelou o remapeamento
             if (!rebinding && !rebindingPrev) Close();
         }
 
