@@ -45,6 +45,9 @@ public class PlayerMovement : MonoBehaviour
     public static bool ControlsLocked { get; private set; }
 
     private static PlayerMovement activePlayer;
+    private bool hardLockApplied;
+    private bool wasKinematicBeforeLock;
+    private bool wasRootMotionBeforeLock;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetControlState()
@@ -57,8 +60,44 @@ public class PlayerMovement : MonoBehaviour
     public static void SetControlsLocked(bool locked)
     {
         ControlsLocked = locked;
-        if (locked && activePlayer != null)
-            activePlayer.StopMovement();
+        if (activePlayer == null) return;
+
+        if (locked)
+            activePlayer.ApplyHardMovementLock();
+        else
+            activePlayer.ReleaseHardMovementLock();
+    }
+
+    private void ApplyHardMovementLock()
+    {
+        StopMovement();
+        if (rb == null) return;
+
+        if (!hardLockApplied)
+        {
+            wasKinematicBeforeLock = rb.isKinematic;
+            wasRootMotionBeforeLock = animator != null && animator.applyRootMotion;
+            hardLockApplied = true;
+        }
+
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+        rb.isKinematic = true;
+        if (animator != null) animator.applyRootMotion = false;
+    }
+
+    private void ReleaseHardMovementLock()
+    {
+        if (!hardLockApplied || rb == null) return;
+
+        rb.isKinematic = wasKinematicBeforeLock;
+        if (animator != null) animator.applyRootMotion = wasRootMotionBeforeLock;
+        if (!rb.isKinematic)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
+        hardLockApplied = false;
     }
 
     public bool IsMoving => moveDirection.magnitude >= 0.1f;
