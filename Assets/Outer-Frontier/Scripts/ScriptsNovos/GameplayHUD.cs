@@ -229,49 +229,17 @@ public class GameplayHUD : MonoBehaviour
         UpdateItemNameFade();
     }
 
-    // NOVO: Método para criar e mostrar o texto gigante no centro da tela
+    // Reaproveita a posição configurada para o nome do item, logo acima da hotbar.
     public void ShowCenterNotification(string text)
     {
-        if (centerNotificationText == null)
+        if (activeItemNameText == null)
         {
-            // Cria um Canvas próprio para o texto, garantindo que ele apareça mesmo se o HUD estiver invisível
-            GameObject go = new GameObject("CenterNotification", typeof(RectTransform), typeof(Canvas), typeof(TextMeshProUGUI), typeof(CanvasGroup));
-            go.layer = LayerMask.NameToLayer("UI");
-
-            Canvas canvas = go.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 300; // Fica acima do menu de Craft (que é 200)
-
-            RectTransform rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.5f, 0.5f);
-            rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = new Vector2(0, 100); // Um pouco acima do centro exato
-            rt.sizeDelta = new Vector2(1200, 200);
-
-            centerNotificationText = go.GetComponent<TextMeshProUGUI>();
-
-            // Tenta pegar a fonte do HUD, se não tiver usa a padrão
-            if (activeItemNameText != null && activeItemNameText.font != null)
-                centerNotificationText.font = activeItemNameText.font;
-            else
-                centerNotificationText.font = TMP_Settings.defaultFontAsset;
-
-            centerNotificationText.fontSize = 60;
-            centerNotificationText.fontStyle = FontStyles.Bold;
-            centerNotificationText.color = Color.white;
-            centerNotificationText.alignment = TextAlignmentOptions.Center;
-            centerNotificationText.textWrappingMode = TextWrappingModes.NoWrap;
-
-            centerNotificationGroup = go.GetComponent<CanvasGroup>();
-            centerNotificationGroup.blocksRaycasts = false;
-            centerNotificationGroup.interactable = false;
-            centerNotificationGroup.alpha = 0f;
+            Debug.LogWarning("[GameplayHUD] activeItemNameText não está configurado; notificação ignorada.", this);
+            return;
         }
 
-        centerNotificationText.text = text;
-        centerNotificationTimer = 3f; // Dura 3 segundos
-        centerNotificationGroup.alpha = 1f;
+        ShowItemName(text);
+        nameTimer = 3f;
     }
 
     void UpdateCenterNotification()
