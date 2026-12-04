@@ -123,6 +123,7 @@ public class ControlHintsUI : MonoBehaviour
         AddHint(GameAction.HotbarDrop, "Dropar");
         AddHint(GameAction.Inventory, "Inventário");
         AddHint(GameAction.Flashlight, "Lanterna");
+        AddHint(GameAction.WalkieTalkie, "Walkie-talkie");
         AddHint(GameAction.Pause, "Pause");
     }
 
@@ -218,6 +219,8 @@ public class ControlHintsUI : MonoBehaviour
                 return item.HasValue && item.Value != ItemType.Key;
             case GameAction.Inventory:
                 return true;
+            case GameAction.WalkieTalkie:
+                return StoryIntroManager.CabinExited && WalkieTalkieUI.CanUseWalkieTalkie;
             default:
                 return true; // Lanterna e Pause
         }
