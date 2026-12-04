@@ -10,11 +10,6 @@ public class PauseManager : MonoBehaviour
     private bool isPaused = false;
     public static bool IsPaused { get; private set; } = false;
 
-    void Awake()
-    {
-        DontDestroyOnLoad(gameObject);
-    }
-
     void Start()
     {
         pausePanel.SetActive(false);
