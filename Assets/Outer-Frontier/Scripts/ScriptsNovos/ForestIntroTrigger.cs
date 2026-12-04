@@ -36,7 +36,7 @@ public class ForestIntroTrigger : MonoBehaviour
 
     private void Update()
     {
-        if (!isPlaying || isTransitioning || dialogueUI == null) return;
+        if (PauseManager.IsPaused || !isPlaying || isTransitioning || dialogueUI == null) return;
 
         if (Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0))
         {
@@ -50,11 +50,14 @@ public class ForestIntroTrigger : MonoBehaviour
         isPlaying = true;
         PlayerMovement.SetControlsLocked(true);
 
-        yield return new WaitForSecondsRealtime(0.5f);
+        yield return WaitUnpaused(0.5f);
         if (FadeManager.Instance != null && FadeManager.Instance.fadeImage != null)
         {
             while (FadeManager.Instance.fadeImage.color.a > 0.1f)
+            {
+                while (PauseManager.IsPaused) yield return null;
                 yield return null;
+            }
         }
 
         if (dialogueUI == null)
@@ -65,7 +68,7 @@ public class ForestIntroTrigger : MonoBehaviour
         }
 
         dialogueUI.Show();
-        yield return new WaitForSecondsRealtime(0.2f);
+        yield return WaitUnpaused(0.2f);
 
         currentLine = 0;
         dialogueUI.SetText(lines[currentLine]);
@@ -87,7 +90,7 @@ public class ForestIntroTrigger : MonoBehaviour
     {
         isTransitioning = true;
         dialogueUI.FadeOut();
-        yield return new WaitForSecondsRealtime(dialogueUI.fadeDuration);
+        yield return WaitUnpaused(dialogueUI.fadeDuration);
         dialogueUI.Hide();
 
         isPlaying = false;
@@ -96,6 +99,17 @@ public class ForestIntroTrigger : MonoBehaviour
 
         QuestManager.ReportEvent("dialogo_floresta_visto");
         WalkieTalkieUI.CanUseWalkieTalkie = true;
+    }
+
+    private IEnumerator WaitUnpaused(float duration)
+    {
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            if (!PauseManager.IsPaused)
+                elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
     }
 
     private void FinishWithoutDialogue()
