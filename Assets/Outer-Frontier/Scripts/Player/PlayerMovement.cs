@@ -131,6 +131,11 @@ public class PlayerMovement : MonoBehaviour
 
         rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
         currentStamina = maxStamina;
+
+        // ForestIntroTrigger can lock controls before this Start method runs.
+        // Re-apply the physical lock now that the Rigidbody reference is ready.
+        if (ControlsLocked)
+            ApplyHardMovementLock();
     }
 
     void OnDisable()
