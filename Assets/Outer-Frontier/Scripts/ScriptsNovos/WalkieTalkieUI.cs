@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class WalkieTalkieUI : MonoBehaviour
 {
@@ -28,7 +29,17 @@ public class WalkieTalkieUI : MonoBehaviour
 
     private void Update()
     {
-        if (!CanUseWalkieTalkie || PauseManager.IsPaused) return;
+        bool insideCabin = SceneManager.GetActiveScene().name == "InHouse";
+        bool canUseHere = CanUseWalkieTalkie && StoryIntroManager.CabinExited && !insideCabin;
+
+        // Se a cena mudar para a cabana com o rádio aberto, fecha-o imediatamente.
+        if (IsOpen && !canUseHere)
+        {
+            CloseUI();
+            return;
+        }
+
+        if (!canUseHere || PauseManager.IsPaused) return;
 
         if (KeyBindings.GetDown(GameAction.WalkieTalkie))
         {
