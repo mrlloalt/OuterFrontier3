@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class SimpleDialogueUI : MonoBehaviour
 {
-    public static bool IsOpen { get; private set; } = false;
+    public static bool IsOpen { get; private set; }
 
     [Header("Referências")]
     public CraftingSceneView sceneView;
@@ -16,48 +16,67 @@ public class SimpleDialogueUI : MonoBehaviour
     private CanvasGroup canvasGroup;
     private TextMeshProUGUI dialogueText;
     private GameObject uiInstance;
-
     private bool isTyping;
     private bool canAdvance;
-    private string currentFullText;
+    private string currentFullText = string.Empty;
     private Coroutine typingCoroutine;
+    private Coroutine fadeCoroutine;
 
-    void Awake()
+    private void Awake()
     {
         SetupUI();
         Hide();
     }
 
-    void SetupUI()
+    private void SetupUI()
     {
         if (sceneView == null) sceneView = GetComponentInParent<CraftingSceneView>();
         if (sceneView == null) sceneView = FindAnyObjectByType<CraftingSceneView>();
-
-        if (sceneView == null) return;
+        if (sceneView == null)
+        {
+            Debug.LogError("[SimpleDialogueUI] CraftingSceneView não encontrado.", this);
+            return;
+        }
 
         uiInstance = sceneView.CreateInterface();
-        if (uiInstance == null) return;
+        if (uiInstance == null)
+        {
+            Debug.LogError("[SimpleDialogueUI] Não foi possível criar a interface de diálogo.", this);
+            return;
+        }
 
-        var uiRefs = uiInstance.GetComponent<CraftingNpcUIReferences>();
-
-        if (uiRefs != null && uiRefs.homePanel != null) uiRefs.homePanel.SetActive(false);
+        CraftingNpcUIReferences uiRefs = uiInstance.GetComponent<CraftingNpcUIReferences>();
+        if (uiRefs != null && uiRefs.homePanel != null)
+            uiRefs.homePanel.SetActive(false);
 
         canvasGroup = uiInstance.GetComponent<CanvasGroup>();
         if (canvasGroup == null) canvasGroup = uiInstance.AddComponent<CanvasGroup>();
 
-        if (uiRefs != null && uiRefs.conversationText != null)
+        if (uiRefs != null)
         {
             dialogueText = uiRefs.conversationText;
-            dialogueText.text = "";
-            dialogueText.fontSize = 46;
+            if (dialogueText != null)
+            {
+                dialogueText.text = string.Empty;
+                dialogueText.fontSize = 46f;
+            }
         }
+
+        if (dialogueText == null)
+            Debug.LogError("[SimpleDialogueUI] O campo conversationText não foi criado pela interface.", this);
     }
 
     public void Show()
     {
+        if (uiInstance == null || canvasGroup == null || dialogueText == null)
+        {
+            Debug.LogError("[SimpleDialogueUI] Show chamado sem uma UI válida.", this);
+            return;
+        }
+
+        StopFade();
         IsOpen = true;
-        gameObject.SetActive(true);
-        if (uiInstance != null) uiInstance.SetActive(true);
+        uiInstance.SetActive(true);
         canvasGroup.alpha = 1f;
         canvasGroup.blocksRaycasts = true;
         canvasGroup.interactable = true;
@@ -65,72 +84,128 @@ public class SimpleDialogueUI : MonoBehaviour
 
     public void Hide()
     {
-        IsOpen = false; // Libera o HUD AQUI
+        StopFade();
+        StopTyping();
+        IsOpen = false;
+
         if (canvasGroup != null)
         {
             canvasGroup.alpha = 0f;
             canvasGroup.blocksRaycasts = false;
             canvasGroup.interactable = false;
         }
-        if (uiInstance != null) uiInstance.SetActive(false);
+
+        if (uiInstance != null)
+            uiInstance.SetActive(false);
     }
 
     public void SetText(string text)
     {
-        currentFullText = text;
-        if (typingCoroutine != null) StopCoroutine(typingCoroutine);
+        if (dialogueText == null) return;
+
+        StopTyping();
+        currentFullText = text ?? string.Empty;
+        canAdvance = false;
+        isTyping = true;
         typingCoroutine = StartCoroutine(TypeText());
     }
 
-    IEnumerator TypeText()
+    private IEnumerator TypeText()
     {
-        isTyping = true;
-        canAdvance = false;
-        dialogueText.text = "";
+        dialogueText.text = string.Empty;
 
-        foreach (char c in currentFullText)
+        foreach (char character in currentFullText)
         {
-            dialogueText.text += c;
-            yield return new WaitForSecondsRealtime(typingSpeed);
+            dialogueText.text += character;
+            yield return new WaitForSecondsRealtime(Mathf.Max(0f, typingSpeed));
         }
 
+        typingCoroutine = null;
         isTyping = false;
         canAdvance = true;
     }
 
+    // O primeiro toque apenas completa a digitação. O próximo avança a fala.
     public bool TryAdvance()
     {
+        if (!IsOpen || dialogueText == null) return false;
+
         if (isTyping)
         {
-            if (typingCoroutine != null) StopCoroutine(typingCoroutine);
+            StopTyping();
             dialogueText.text = currentFullText;
-            isTyping = false;
             canAdvance = true;
             return false;
         }
-        return canAdvance;
+
+        if (!canAdvance) return false;
+
+        canAdvance = false;
+        return true;
     }
 
-    public void FadeOut() { StartCoroutine(FadeRoutine(1f, 0f)); }
+    public void FadeOut()
+    {
+        if (canvasGroup == null) return;
+        StopFade();
+        fadeCoroutine = StartCoroutine(FadeRoutine(canvasGroup.alpha, 0f));
+    }
 
     public void FadeIn()
     {
-        if (uiInstance != null) uiInstance.SetActive(true);
-        StartCoroutine(FadeRoutine(0f, 1f));
+        if (uiInstance == null || canvasGroup == null) return;
+        StopFade();
+        uiInstance.SetActive(true);
+        IsOpen = true;
+        fadeCoroutine = StartCoroutine(FadeRoutine(canvasGroup.alpha, 1f));
     }
 
-    IEnumerator FadeRoutine(float start, float end)
+    private IEnumerator FadeRoutine(float start, float end)
     {
-        float t = 0;
-        canvasGroup.alpha = start;
-        while (t < fadeDuration)
+        canvasGroup.blocksRaycasts = end > 0f;
+        canvasGroup.interactable = end > 0f;
+
+        float duration = Mathf.Max(0.01f, fadeDuration);
+        float elapsed = 0f;
+        while (elapsed < duration)
         {
-            t += Time.unscaledDeltaTime;
-            canvasGroup.alpha = Mathf.Lerp(start, end, t / fadeDuration);
+            elapsed += Time.unscaledDeltaTime;
+            canvasGroup.alpha = Mathf.Lerp(start, end, Mathf.Clamp01(elapsed / duration));
             yield return null;
         }
-        canvasGroup.alpha = end;
 
-        if (end == 0f) canvasGroup.blocksRaycasts = false;
+        canvasGroup.alpha = end;
+        if (end <= 0f)
+        {
+            canvasGroup.blocksRaycasts = false;
+            canvasGroup.interactable = false;
+        }
+        fadeCoroutine = null;
+    }
+
+    private void StopTyping()
+    {
+        if (typingCoroutine != null)
+        {
+            StopCoroutine(typingCoroutine);
+            typingCoroutine = null;
+        }
+        isTyping = false;
+    }
+
+    private void StopFade()
+    {
+        if (fadeCoroutine != null)
+        {
+            StopCoroutine(fadeCoroutine);
+            fadeCoroutine = null;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (uiInstance != null)
+            Destroy(uiInstance);
+        if (IsOpen) IsOpen = false;
     }
 }
