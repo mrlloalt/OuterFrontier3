@@ -183,6 +183,7 @@ public class GameplayHUD : MonoBehaviour
                             inHiddenScene ||
                             (hideDuringGameOver && GameOverManager.IsGameOver) ||
                             InventoryUI.IsOpen ||
+                            WalkieTalkieUI.IsOpen ||
                             CraftingNpc.IsMenuOpen ||
                             PauseManager.IsPaused ||
                             SimpleDialogueUI.IsOpen; // <-- Continua bloqueando
