@@ -226,12 +226,21 @@ public sealed class CraftingSceneView : MonoBehaviour
         if (EventSystem.current != null) EventSystem.current.pixelDragThreshold = 4;
     }
 
+    public void SetInterfaceScale(float multiplier)
+    {
+        interfaceScaleMultiplier = Mathf.Clamp(multiplier, 0.4f, 1f);
+        lastPageScale = -1f;
+        FitPage();
+    }
+
+    private float interfaceScaleMultiplier = 1f;
+
     private void FitPage()
     {
         if (page == null || canvasRect == null) return;
         Vector2 canvasSize = canvasRect.rect.size;
         if (canvasSize.x <= 0f || canvasSize.y <= 0f) return;
-        float scale = Mathf.Min(canvasSize.x / DesignSize.x, canvasSize.y / DesignSize.y);
+        float scale = Mathf.Min(canvasSize.x / DesignSize.x, canvasSize.y / DesignSize.y) * interfaceScaleMultiplier;
         if (Mathf.Abs(scale - lastPageScale) < 0.0001f && canvasSize == lastCanvasSize) return;
         lastCanvasSize = canvasSize;
         lastPageScale = scale;
