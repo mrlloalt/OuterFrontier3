@@ -1,121 +1,117 @@
-using UnityEngine;
-using UnityEngine.UI;
 using TMPro;
+using UnityEngine;
 
 public class WalkieTalkieUI : MonoBehaviour
 {
-    public static bool CanUseWalkieTalkie = false;
-    public static bool IsOpen { get; private set; } = false;
+    public static bool CanUseWalkieTalkie;
+    public static bool IsOpen { get; private set; }
 
     [Header("Referências")]
     public CraftingSceneView sceneView;
 
     private GameObject uiInstance;
     private PlayerMovement playerMovement;
-    private Rigidbody playerRb;
 
-    void Start()
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetWalkieState()
     {
         CanUseWalkieTalkie = false;
         IsOpen = false;
-
-        playerMovement = FindAnyObjectByType<PlayerMovement>();
-        if (playerMovement != null)
-            playerRb = playerMovement.GetComponent<Rigidbody>();
-
-        if (sceneView == null) sceneView = FindAnyObjectByType<CraftingSceneView>();
     }
 
-    void Update()
+    private void Start()
     {
-        if (!CanUseWalkieTalkie || IsOpen || PauseManager.IsPaused || SimpleDialogueUI.IsOpen) return;
+        playerMovement = FindAnyObjectByType<PlayerMovement>();
+        if (sceneView == null)
+            sceneView = FindAnyObjectByType<CraftingSceneView>();
+    }
+
+    private void Update()
+    {
+        if (!CanUseWalkieTalkie || IsOpen || PauseManager.IsPaused ||
+            SimpleDialogueUI.IsOpen || InventoryUI.IsOpen || CraftingNpc.IsMenuOpen)
+            return;
 
         if (Input.GetKeyDown(KeyCode.C))
-        {
             OpenUI();
-        }
     }
 
-    void OpenUI()
+    private void OpenUI()
     {
         if (sceneView == null)
         {
-            Debug.LogError("O sceneView está nulo no WalkieTalkieUI!");
+            Debug.LogError("[WalkieTalkieUI] CraftingSceneView não encontrado.", this);
+            return;
+        }
+
+        uiInstance = sceneView.CreateInterface();
+        if (uiInstance == null)
+        {
+            Debug.LogError("[WalkieTalkieUI] Não foi possível criar a interface.", this);
+            return;
+        }
+
+        CraftingNpcUIReferences uiRefs = uiInstance.GetComponent<CraftingNpcUIReferences>();
+        if (uiRefs == null || uiRefs.homePanel == null)
+        {
+            Debug.LogError("[WalkieTalkieUI] A interface não contém homePanel.", this);
+            Destroy(uiInstance);
+            uiInstance = null;
             return;
         }
 
         IsOpen = true;
+        PlayerMovement.SetControlsLocked(true);
+        uiRefs.homePanel.SetActive(true);
 
-        // --- PARADA FORÇADA DO PLAYER ---
-        if (playerMovement != null)
-        {
-            playerMovement.enabled = false;
-            playerMovement.StopMovement();
-        }
-        if (playerRb != null)
-        {
-            playerRb.linearVelocity = Vector3.zero;
-            playerRb.angularVelocity = Vector3.zero;
-        }
+        if (uiRefs.conversationText != null)
+            uiRefs.conversationText.text = "Estou na escuta, garoto!";
 
-        // Instancia a UI do CraftingSceneView (ela monta os botões e posições perfeitas)
-        uiInstance = sceneView.CreateInterface();
-        if (uiInstance == null)
-        {
-            Debug.LogError("Erro ao criar interface do Walkie Talkie.");
-            CloseUI();
-            return;
-        }
+        if (uiRefs.craftButton != null) uiRefs.craftButton.gameObject.SetActive(false);
+        if (uiRefs.shareFoodButton != null) uiRefs.shareFoodButton.gameObject.SetActive(false);
+        if (uiRefs.talkButton != null) uiRefs.talkButton.gameObject.SetActive(false);
 
-        var uiRefs = uiInstance.GetComponent<CraftingNpcUIReferences>();
-        if (uiRefs != null)
+        if (uiRefs.questionsButton != null)
         {
-            // Deixa a tela de opções visível
-            uiRefs.homePanel.SetActive(true);
+            uiRefs.questionsButton.gameObject.SetActive(true);
+            TextMeshProUGUI label = uiRefs.questionsButton.GetComponentInChildren<TextMeshProUGUI>();
+            if (label != null) label.text = "Checar status do adulto";
 
-            // Muda o texto de conversa
-            if (uiRefs.conversationText != null)
+            uiRefs.questionsButton.onClick.RemoveAllListeners();
+            uiRefs.questionsButton.onClick.AddListener(() =>
             {
-                uiRefs.conversationText.text = "Estou na escuta garoto!";
-            }
-
-            // --- ESCONDE OS BOTÕES QUE NÃO VAMOS USAR ---
-            if (uiRefs.craftButton != null) uiRefs.craftButton.gameObject.SetActive(false);
-            if (uiRefs.shareFoodButton != null) uiRefs.shareFoodButton.gameObject.SetActive(false);
-            if (uiRefs.talkButton != null) uiRefs.talkButton.gameObject.SetActive(false);
-
-            // --- REUTILIZA O BOTÃO DE INFORMAÇÕES ---
-            if (uiRefs.questionsButton != null)
-            {
-                uiRefs.questionsButton.gameObject.SetActive(true);
-                var label = uiRefs.questionsButton.GetComponentInChildren<TextMeshProUGUI>();
-                if (label != null) label.text = "Checar status do adulto";
-
-                // Limpa os cliques antigos e coloca a nova ação
-                uiRefs.questionsButton.onClick.RemoveAllListeners();
-                uiRefs.questionsButton.onClick.AddListener(() => {
-                    if (uiRefs.conversationText != null)
-                        uiRefs.conversationText.text = "Estou ferido, mas aguento firme. Como você está aí fora?";
-                });
-            }
-
-            // --- REUTILIZA O BOTÃO DE SAIR COMO DESLIGAR ---
-            if (uiRefs.exitButton != null)
-            {
-                uiRefs.exitButton.gameObject.SetActive(true);
-                var label = uiRefs.exitButton.GetComponentInChildren<TextMeshProUGUI>();
-                if (label != null) label.text = "Desligar comunicador";
-
-                uiRefs.exitButton.onClick.RemoveAllListeners();
-                uiRefs.exitButton.onClick.AddListener(CloseUI);
-            }
+                if (uiRefs.conversationText != null)
+                    uiRefs.conversationText.text = "Estou ferido, mas aguento firme. Como você está aí fora?";
+            });
         }
+
+        if (uiRefs.exitButton != null)
+        {
+            uiRefs.exitButton.gameObject.SetActive(true);
+            TextMeshProUGUI label = uiRefs.exitButton.GetComponentInChildren<TextMeshProUGUI>();
+            if (label != null) label.text = "Desligar comunicador";
+
+            uiRefs.exitButton.onClick.RemoveAllListeners();
+            uiRefs.exitButton.onClick.AddListener(CloseUI);
+        }
+
+        // CraftingSceneView cria o Canvas inativo; só ativar os painéis não o torna visível.
+        uiInstance.SetActive(true);
     }
 
-    void CloseUI()
+    private void CloseUI()
     {
         IsOpen = false;
-        if (playerMovement != null) playerMovement.enabled = true;
-        if (uiInstance != null) Destroy(uiInstance);
+        PlayerMovement.SetControlsLocked(false);
+
+        if (uiInstance != null)
+            Destroy(uiInstance);
+        uiInstance = null;
+    }
+
+    private void OnDestroy()
+    {
+        if (IsOpen)
+            CloseUI();
     }
 }
