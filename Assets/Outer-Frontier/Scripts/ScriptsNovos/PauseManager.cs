@@ -16,8 +16,6 @@ public class PauseManager : MonoBehaviour
     {
         pausePanel.SetActive(false);
         Time.timeScale = 1f;
-        Cursor.lockState = previousCursorLockState;
-        Cursor.visible = previousCursorVisible;
     }
 
     void Update()
@@ -84,6 +82,8 @@ public class PauseManager : MonoBehaviour
         IsPaused = false;
         pausePanel.SetActive(false);
         Time.timeScale = 1f;
+        Cursor.lockState = previousCursorLockState;
+        Cursor.visible = previousCursorVisible;
         BrushButton.SelectionLocked = false;
     }
 
