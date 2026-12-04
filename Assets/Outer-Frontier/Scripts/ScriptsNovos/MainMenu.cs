@@ -105,6 +105,7 @@ public class MainMenu : MonoBehaviour
         }
 
         // Reseta todos os estados do jogo
+        StoryIntroManager.ResetForNewGame();
         PlayerInventory.ResetAll();
         SaveManager.ResetWorldState();
         ChestStorageManager.ResetAll();
