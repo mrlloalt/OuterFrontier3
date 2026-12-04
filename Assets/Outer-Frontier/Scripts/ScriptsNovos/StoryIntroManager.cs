@@ -81,7 +81,7 @@ public class StoryIntroManager : MonoBehaviour
         isRepeatWarning = false;
         isTransitioning = false;
         LockPlayer(true);
-        dialogueUI.Show();
+        dialogueUI.Show(true);
         dialogueUI.SetText("Ah, você acordou. Eu estava montando isso pra você.");
         currentLineIndex = -1;
     }
