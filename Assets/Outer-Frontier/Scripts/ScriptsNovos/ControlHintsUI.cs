@@ -217,7 +217,7 @@ public class ControlHintsUI : MonoBehaviour
             case GameAction.HotbarDrop:
                 return item.HasValue && item.Value != ItemType.Key;
             case GameAction.Inventory:
-                return item.HasValue;
+                return true;
             default:
                 return true; // Lanterna e Pause
         }
