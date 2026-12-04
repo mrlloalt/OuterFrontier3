@@ -158,10 +158,15 @@ public sealed class CraftingNpc : MonoBehaviour, IInteractable
     {
         if (playerNearby && !IsMenuOpen)
         {
-            // Verifica se a introdução já acabou
-            if (StoryIntroManager.Instance != null && !StoryIntroManager.Instance.IntroFinished)
+            StoryIntroManager intro = StoryIntroManager.Instance;
+            if (intro != null && !intro.IntroFinished)
             {
-                StoryIntroManager.Instance.StartIntro();
+                intro.StartIntro();
+            }
+            else if (intro != null && !StoryIntroManager.CabinExited)
+            {
+                // Até sair da cabana, o adulto repete a advertência em vez de abrir o menu.
+                intro.ShowRepeatWarning();
             }
             else
             {
