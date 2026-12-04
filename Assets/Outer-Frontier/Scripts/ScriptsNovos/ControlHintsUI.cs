@@ -52,6 +52,7 @@ public class ControlHintsUI : MonoBehaviour
     private bool dirty = true;
     private bool lastFlashlightOnlyMode;
     private bool hasAppliedHintMode;
+    private bool lastWalkieHintVisible;
 
     void Awake()
     {
@@ -83,6 +84,8 @@ public class ControlHintsUI : MonoBehaviour
     void LateUpdate()
     {
         bool introFinished = StoryIntroManager.HasFinishedIntro;
+        bool insideCabin = SceneManager.GetActiveScene().name == "InHouse";
+        bool walkieHintVisible = !insideCabin && StoryIntroManager.CabinExited && WalkieTalkieUI.CanUseWalkieTalkie;
         bool flashlightOnly = introFinished && !StoryIntroManager.CabinExited;
         bool show = introFinished
                     && SceneManager.GetActiveScene().name != menuSceneName
@@ -93,8 +96,11 @@ public class ControlHintsUI : MonoBehaviour
         if (!show) return;
 
         ItemType? item = hotbar != null ? hotbar.SelectedItem : null;
-        if (dirty || item != lastItem || !hasAppliedHintMode || flashlightOnly != lastFlashlightOnlyMode)
+        if (dirty || item != lastItem || !hasAppliedHintMode || flashlightOnly != lastFlashlightOnlyMode
+            || walkieHintVisible != lastWalkieHintVisible)
             Refresh(item, flashlightOnly);
+
+        lastWalkieHintVisible = walkieHintVisible;
     }
 
     void Build()
@@ -123,6 +129,7 @@ public class ControlHintsUI : MonoBehaviour
         AddHint(GameAction.HotbarDrop, "Dropar");
         AddHint(GameAction.Inventory, "Inventário");
         AddHint(GameAction.Flashlight, "Lanterna");
+        AddHint(GameAction.WalkieTalkie, "Walkie-talkie");
         AddHint(GameAction.Pause, "Pause");
     }
 
@@ -218,6 +225,9 @@ public class ControlHintsUI : MonoBehaviour
                 return item.HasValue && item.Value != ItemType.Key;
             case GameAction.Inventory:
                 return true;
+            case GameAction.WalkieTalkie:
+                return ! (SceneManager.GetActiveScene().name == "InHouse")
+                       && StoryIntroManager.CabinExited && WalkieTalkieUI.CanUseWalkieTalkie;
             default:
                 return true; // Lanterna e Pause
         }
