@@ -28,12 +28,21 @@ public class WalkieTalkieUI : MonoBehaviour
 
     private void Update()
     {
-        if (!CanUseWalkieTalkie || IsOpen || PauseManager.IsPaused ||
-            SimpleDialogueUI.IsOpen || InventoryUI.IsOpen || CraftingNpc.IsMenuOpen)
-            return;
+        if (!CanUseWalkieTalkie || PauseManager.IsPaused) return;
 
         if (Input.GetKeyDown(KeyCode.C))
+        {
+            if (IsOpen)
+            {
+                CloseUI();
+                return;
+            }
+
+            if (SimpleDialogueUI.IsOpen || InventoryUI.IsOpen || CraftingNpc.IsMenuOpen)
+                return;
+
             OpenUI();
+        }
     }
 
     private void OpenUI()
@@ -95,6 +104,9 @@ public class WalkieTalkieUI : MonoBehaviour
             uiRefs.exitButton.onClick.AddListener(CloseUI);
         }
 
+        // O layout original é pensado para ocupar quase toda a tela; o rádio usa uma versão menor.
+        sceneView.SetInterfaceScale(0.68f);
+
         // CraftingSceneView cria o Canvas inativo; só ativar os painéis não o torna visível.
         uiInstance.SetActive(true);
     }
@@ -102,6 +114,7 @@ public class WalkieTalkieUI : MonoBehaviour
     private void CloseUI()
     {
         IsOpen = false;
+        if (sceneView != null) sceneView.SetInterfaceScale(1f);
         PlayerMovement.SetControlsLocked(false);
 
         if (uiInstance != null)
