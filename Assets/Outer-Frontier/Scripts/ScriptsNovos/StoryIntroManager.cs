@@ -78,7 +78,7 @@ public class StoryIntroManager : MonoBehaviour
 
     private void Update()
     {
-        if (!isPlayingSequence || isTransitioning || dialogueUI == null) return;
+        if (PauseManager.IsPaused || !isPlayingSequence || isTransitioning || dialogueUI == null) return;
 
         if (Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0))
         {
@@ -143,13 +143,13 @@ public class StoryIntroManager : MonoBehaviour
     {
         isTransitioning = true;
         dialogueUI.FadeOut();
-        yield return new WaitForSecondsRealtime(dialogueUI.fadeDuration);
+        yield return WaitUnpaused(dialogueUI.fadeDuration);
 
         GameplayHUD hud = FindAnyObjectByType<GameplayHUD>();
         if (hud != null)
             hud.ShowCenterNotification("Você recebeu uma lanterna");
 
-        yield return new WaitForSecondsRealtime(3f);
+        yield return WaitUnpaused(3f);
 
         dialogueUI.FadeIn();
         yield return new WaitForSecondsRealtime(dialogueUI.fadeDuration);
@@ -184,6 +184,17 @@ public class StoryIntroManager : MonoBehaviour
         isRepeatWarning = false;
         isTransitioning = false;
         LockPlayer(false);
+    }
+
+    private IEnumerator WaitUnpaused(float duration)
+    {
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            if (!PauseManager.IsPaused)
+                elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
     }
 
     private void LockPlayer(bool locked)
