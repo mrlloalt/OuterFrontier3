@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 public class MainMenu : MonoBehaviour
 {
-    public string gameSceneName = "SampleScene";
+    public string gameSceneName = "InHouse";
 
     [Header("Painéis")]
     public GameObject mainPanel;
