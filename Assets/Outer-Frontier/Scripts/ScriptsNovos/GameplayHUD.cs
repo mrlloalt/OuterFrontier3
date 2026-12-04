@@ -179,8 +179,11 @@ public class GameplayHUD : MonoBehaviour
         // Atualiza o timer da notificação central (se existir)
         UpdateCenterNotification();
 
+        bool inCabinBeforeFirstExit = SceneManager.GetActiveScene().name == safeSceneName && !StoryIntroManager.CabinExited;
+
         bool isUiBlocking = !canShowHUD ||
                             inHiddenScene ||
+                            inCabinBeforeFirstExit ||
                             (hideDuringGameOver && GameOverManager.IsGameOver) ||
                             InventoryUI.IsOpen ||
                             WalkieTalkieUI.IsOpen ||
@@ -254,7 +257,7 @@ public class GameplayHUD : MonoBehaviour
             rect.pivot = new Vector2(0.5f, 0f);
             // Hotbar ocupa aproximadamente os 245 px inferiores na resolução de referência.
             // A notificação fica logo acima dela, sem cobrir os slots.
-            rect.anchoredPosition = new Vector2(0f, 255f);
+            rect.anchoredPosition = new Vector2(0f, 195f);
             rect.sizeDelta = new Vector2(1400f, 100f);
 
             centerNotificationText = go.GetComponent<TextMeshProUGUI>();
