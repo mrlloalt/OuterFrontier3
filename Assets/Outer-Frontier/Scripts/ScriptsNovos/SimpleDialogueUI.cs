@@ -120,7 +120,7 @@ public class SimpleDialogueUI : MonoBehaviour
         foreach (char character in currentFullText)
         {
             dialogueText.text += character;
-            yield return new WaitForSecondsRealtime(Mathf.Max(0f, typingSpeed));
+            yield return WaitUnpaused(Mathf.Max(0f, typingSpeed));
         }
 
         typingCoroutine = null;
@@ -131,7 +131,7 @@ public class SimpleDialogueUI : MonoBehaviour
     // O primeiro toque apenas completa a digitação. O próximo avança a fala.
     public bool TryAdvance()
     {
-        if (!IsOpen || dialogueText == null) return false;
+        if (!IsOpen || PauseManager.IsPaused || dialogueText == null) return false;
 
         if (isTyping)
         {
@@ -172,7 +172,8 @@ public class SimpleDialogueUI : MonoBehaviour
         float elapsed = 0f;
         while (elapsed < duration)
         {
-            elapsed += Time.unscaledDeltaTime;
+            if (!PauseManager.IsPaused)
+                elapsed += Time.unscaledDeltaTime;
             canvasGroup.alpha = Mathf.Lerp(start, end, Mathf.Clamp01(elapsed / duration));
             yield return null;
         }
@@ -184,6 +185,17 @@ public class SimpleDialogueUI : MonoBehaviour
             canvasGroup.interactable = false;
         }
         fadeCoroutine = null;
+    }
+
+    private IEnumerator WaitUnpaused(float duration)
+    {
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            if (!PauseManager.IsPaused)
+                elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
     }
 
     private void StopTyping()
