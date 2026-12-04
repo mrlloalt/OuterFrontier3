@@ -1,8 +1,9 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class SceneTransition : MonoBehaviour, IInteractable
 {
-    [Header("Configura��o")]
+    [Header("Configuração")]
     public string sceneToLoad;
     public string spawnPointName = "SpawnPoint";
 
@@ -19,12 +20,20 @@ public class SceneTransition : MonoBehaviour, IInteractable
 
     public string GetInteractionName() => actionName;
 
-    // NOVO: Transi��o n�o tem delay
+    // NOVO: Transição não tem delay
     public float GetCooldownProgress() => 1f;
 
     public void Interact()
     {
         if (PauseManager.IsPaused || GameOverManager.IsGameOver) return;
+
+        // A primeira saída da cabana só é liberada após a introdução com o Adulto.
+        if (SceneManager.GetActiveScene().name == "InHouse" &&
+            (StoryIntroManager.Instance == null || !StoryIntroManager.Instance.IntroFinished))
+        {
+            Debug.Log("[SceneTransition] Fale com o Adulto antes de sair da cabana.", this);
+            return;
+        }
         if (SceneLoader.Instance != null && SceneLoader.Instance.IsTransitioning) return;
 
         SceneLoader.Instance.LoadScene(sceneToLoad, spawnPointName);
