@@ -13,6 +13,7 @@ public class StoryIntroManager : MonoBehaviour
     public SimpleDialogueUI dialogueUI;
 
     public bool IntroFinished => introFinishedForSession;
+    public static bool HasFinishedIntro => introFinishedForSession;
     private bool isPlayingSequence;
     private bool isTransitioning;
     private bool isRepeatWarning;
