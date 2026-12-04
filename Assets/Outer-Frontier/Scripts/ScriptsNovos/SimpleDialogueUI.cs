@@ -66,7 +66,7 @@ public class SimpleDialogueUI : MonoBehaviour
             Debug.LogError("[SimpleDialogueUI] O campo conversationText não foi criado pela interface.", this);
     }
 
-    public void Show()
+    public void Show(bool fadeIn = false)
     {
         if (uiInstance == null || canvasGroup == null || dialogueText == null)
         {
@@ -77,9 +77,12 @@ public class SimpleDialogueUI : MonoBehaviour
         StopFade();
         IsOpen = true;
         uiInstance.SetActive(true);
-        canvasGroup.alpha = 1f;
+        canvasGroup.alpha = fadeIn ? 0f : 1f;
         canvasGroup.blocksRaycasts = true;
         canvasGroup.interactable = true;
+
+        if (fadeIn)
+            fadeCoroutine = StartCoroutine(FadeRoutine(0f, 1f, 0.25f));
     }
 
     public void Hide()
@@ -160,12 +163,12 @@ public class SimpleDialogueUI : MonoBehaviour
         fadeCoroutine = StartCoroutine(FadeRoutine(canvasGroup.alpha, 1f));
     }
 
-    private IEnumerator FadeRoutine(float start, float end)
+    private IEnumerator FadeRoutine(float start, float end, float durationOverride = -1f)
     {
         canvasGroup.blocksRaycasts = end > 0f;
         canvasGroup.interactable = end > 0f;
 
-        float duration = Mathf.Max(0.01f, fadeDuration);
+        float duration = Mathf.Max(0.01f, durationOverride > 0f ? durationOverride : fadeDuration);
         float elapsed = 0f;
         while (elapsed < duration)
         {
