@@ -82,7 +82,7 @@ public class ControlHintsUI : MonoBehaviour
     {
         bool show = SceneManager.GetActiveScene().name != menuSceneName
                     && !GameOverManager.IsGameOver && !PauseManager.IsPaused
-                    && !InventoryUI.IsOpen && !CraftingNpc.IsMenuOpen && !StorageChest.IsChestOpen;
+                    && !InventoryUI.IsOpen && !WalkieTalkieUI.IsOpen && !CraftingNpc.IsMenuOpen && !StorageChest.IsChestOpen;
 
         if (canvasRoot.activeSelf != show) canvasRoot.SetActive(show);
         if (!show) return;
