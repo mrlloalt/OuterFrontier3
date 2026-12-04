@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class PauseManager : MonoBehaviour
 {
@@ -51,8 +52,17 @@ public class PauseManager : MonoBehaviour
         isPaused = true;
         IsPaused = true;
         pausePanel.SetActive(true);
+        pausePanel.transform.SetAsLastSibling();
+
+        // Canvas próprio garante que o pause fique acima de diálogos em outros Canvas.
+        Canvas pauseCanvas = pausePanel.GetComponent<Canvas>();
+        if (pauseCanvas == null) pauseCanvas = pausePanel.AddComponent<Canvas>();
+        pauseCanvas.overrideSorting = true;
+        pauseCanvas.sortingOrder = 100;
+        if (pausePanel.GetComponent<GraphicRaycaster>() == null)
+            pausePanel.AddComponent<GraphicRaycaster>();
+
         BrushButton.SelectionLocked = false;
-        AdultStatusManager.HideAutomaticDialogue();
         Time.timeScale = 0f;
     }
 
