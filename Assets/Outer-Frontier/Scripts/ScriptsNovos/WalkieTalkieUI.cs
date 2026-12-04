@@ -30,7 +30,7 @@ public class WalkieTalkieUI : MonoBehaviour
     {
         if (!CanUseWalkieTalkie || PauseManager.IsPaused) return;
 
-        if (Input.GetKeyDown(KeyCode.C))
+        if (KeyBindings.GetDown(GameAction.WalkieTalkie))
         {
             if (IsOpen)
             {
