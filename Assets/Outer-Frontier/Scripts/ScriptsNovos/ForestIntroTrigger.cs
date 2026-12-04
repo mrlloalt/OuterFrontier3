@@ -6,92 +6,109 @@ public class ForestIntroTrigger : MonoBehaviour
     public SimpleDialogueUI dialogueUI;
     public PlayerMovement playerMovement;
 
-    public string[] lines = {
+    public string[] lines =
+    {
         "Aqui ao redor essas árvores nos protegem, mas não temos muitos mais recursos.",
-        "Fale comigo se precisar, O Walkie-Talkie deve durar o suficiente."
+        "Fale comigo se precisar, o Walkie-Talkie deve durar o suficiente."
     };
 
-    private int currentLine = 0;
-    private bool isPlaying = false;
+    private int currentLine;
+    private bool isPlaying;
+    private bool isTransitioning;
 
-    void Start()
+    private void Start()
     {
-        // Se o jogador JÁ VIU esse diálogo, não toca de novo.
+        StoryIntroManager.MarkCabinExited();
+
         if (QuestManager.Journal.HasEvent("dialogo_floresta_visto"))
         {
-            WalkieTalkieUI.CanUseWalkieTalkie = true; // Garante que o rádio tá liberado
+            WalkieTalkieUI.CanUseWalkieTalkie = true;
             return;
         }
+
+        if (playerMovement == null)
+            playerMovement = FindAnyObjectByType<PlayerMovement>();
+        if (dialogueUI == null)
+            dialogueUI = FindAnyObjectByType<SimpleDialogueUI>();
 
         StartCoroutine(PlayIntro());
     }
 
-    void Update()
+    private void Update()
     {
-        if (!isPlaying) return;
+        if (!isPlaying || isTransitioning || dialogueUI == null) return;
 
         if (Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0))
         {
-            if (dialogueUI.TryAdvance())
-            {
-                NextLine();
-            }
+            if (!dialogueUI.TryAdvance()) return;
+            NextLine();
         }
     }
 
-    IEnumerator PlayIntro()
+    private IEnumerator PlayIntro()
     {
         isPlaying = true;
+        PlayerMovement.SetControlsLocked(true);
 
-        // 1. BLOQUEIO TOTAL DO PLAYER (Para não deslizar)
-        if (playerMovement != null)
-        {
-            playerMovement.enabled = false;
-            playerMovement.StopMovement(); // Zera a velocidade do Rigidbody
-        }
-
-        // 2. ESPERA O FADE DA CENA SUMIR
-        yield return new WaitForSeconds(0.5f); // Pausa mínima inicial
+        yield return new WaitForSecondsRealtime(0.5f);
         if (FadeManager.Instance != null && FadeManager.Instance.fadeImage != null)
         {
             while (FadeManager.Instance.fadeImage.color.a > 0.1f)
-            {
                 yield return null;
-            }
         }
 
-        // 3. MOSTRA O DIÁLOGO
-        if (dialogueUI != null) dialogueUI.Show();
-        yield return new WaitForSeconds(0.5f);
+        if (dialogueUI == null)
+        {
+            Debug.LogError("[ForestIntroTrigger] SimpleDialogueUI não encontrado.", this);
+            FinishWithoutDialogue();
+            yield break;
+        }
+
+        dialogueUI.Show();
+        yield return new WaitForSecondsRealtime(0.2f);
 
         currentLine = 0;
         dialogueUI.SetText(lines[currentLine]);
     }
 
-    void NextLine()
+    private void NextLine()
     {
         currentLine++;
         if (currentLine < lines.Length)
         {
             dialogueUI.SetText(lines[currentLine]);
+            return;
         }
-        else
-        {
-            StartCoroutine(FinishIntro());
-        }
+
+        StartCoroutine(FinishIntro());
     }
 
-    IEnumerator FinishIntro()
+    private IEnumerator FinishIntro()
     {
+        isTransitioning = true;
         dialogueUI.FadeOut();
-        yield return new WaitForSeconds(0.6f);
+        yield return new WaitForSecondsRealtime(dialogueUI.fadeDuration);
         dialogueUI.Hide();
 
-        // Libera o player e o rádio
-        if (playerMovement != null) playerMovement.enabled = true;
         isPlaying = false;
+        isTransitioning = false;
+        PlayerMovement.SetControlsLocked(false);
 
         QuestManager.ReportEvent("dialogo_floresta_visto");
         WalkieTalkieUI.CanUseWalkieTalkie = true;
+    }
+
+    private void FinishWithoutDialogue()
+    {
+        isPlaying = false;
+        PlayerMovement.SetControlsLocked(false);
+        QuestManager.ReportEvent("dialogo_floresta_visto");
+        WalkieTalkieUI.CanUseWalkieTalkie = true;
+    }
+
+    private void OnDestroy()
+    {
+        if (isPlaying)
+            PlayerMovement.SetControlsLocked(false);
     }
 }
