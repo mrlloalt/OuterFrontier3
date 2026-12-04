@@ -80,7 +80,8 @@ public class ControlHintsUI : MonoBehaviour
 
     void LateUpdate()
     {
-        bool show = SceneManager.GetActiveScene().name != menuSceneName
+        bool show = StoryIntroManager.CabinExited
+                    && SceneManager.GetActiveScene().name != menuSceneName
                     && !GameOverManager.IsGameOver && !PauseManager.IsPaused
                     && !InventoryUI.IsOpen && !WalkieTalkieUI.IsOpen && !CraftingNpc.IsMenuOpen && !StorageChest.IsChestOpen;
 
