@@ -32,6 +32,9 @@ public sealed class InventoryUI : MonoBehaviour
     public static bool IsOpen { get; private set; } = false;
     public static bool IsAnyOpen => IsOpen;
 
+    // NOVO: Impede de abrir o inventário na introdução
+    public static bool CanOpen { get; set; } = true;
+
     private PlayerInventory playerInventory;
     private bool isOpen;
     private GameObject runtimeUiRoot;
@@ -47,8 +50,8 @@ public sealed class InventoryUI : MonoBehaviour
     private readonly List<InventorySlotView> equipmentSlotViews = new List<InventorySlotView>();
     private readonly List<ItemType?> slotOrder = new List<ItemType?>();
     private ItemType? selectedItem;
-    private PlayerWarmth playerWarmth;    // NOVO
-    private PlayerOxygen playerOxygen;    // NOVO
+    private PlayerWarmth playerWarmth;
+    private PlayerOxygen playerOxygen;
 
     private void Start()
     {
@@ -64,7 +67,6 @@ public sealed class InventoryUI : MonoBehaviour
 
         if (playerInventory != null) playerInventory.OnInventoryChanged += UpdateUI;
 
-        // Não precisa mais checar o inventoryPanel, instancia direto
         BuildInterface();
         BuildEquipmentHud();
         UpdateUI();
@@ -78,17 +80,13 @@ public sealed class InventoryUI : MonoBehaviour
 
     private void Update()
     {
-        /// Novo inv
-        if (PauseManager.IsPaused || CraftingNpc.IsMenuOpen || StorageChest.IsChestOpen) return;
+        // MUDANÇA AQUI: Adicionado o "!CanOpen"
+        if (!CanOpen || PauseManager.IsPaused || CraftingNpc.IsMenuOpen || StorageChest.IsChestOpen) return;
         if (KeyBindings.GetDown(GameAction.Inventory)) ToggleInventory();
-        //if (PauseManager.IsPaused || CraftingNpc.IsMenuOpen) return;
-        //if (KeyBindings.GetDown(GameAction.Inventory)) ToggleInventory();
     }
 
     public void ToggleInventory()
     {
-
-        // Se a interface não foi construída (deu erro no prefab), não faz nada
         if (screenRoot == null) return;
 
         isOpen = !isOpen;
@@ -167,7 +165,6 @@ public sealed class InventoryUI : MonoBehaviour
     {
         if (inventoryPrefab == null) inventoryPrefab = Resources.Load<GameObject>("UI/InventoryUI");
 
-        // Pega o Canvas do próprio objeto onde o script está
         Canvas canvas = GetComponentInParent<Canvas>();
         if (canvas == null) canvas = FindFirstObjectByType<Canvas>();
 
@@ -227,11 +224,11 @@ public sealed class InventoryUI : MonoBehaviour
             InventorySlotView view = slot.GetComponent<InventorySlotView>();
             if (view != null) { view.Configure(this, slot.GetComponent<Image>()); slotViews.Add(view); }
         }
-        /// Novo inv
+
         ItemContextMenu contextMenu = gameObject.AddComponent<ItemContextMenu>();
         contextMenu.Initialize(runtimeUiRoot.transform, this, playerInventory);
     }
-    /// Novo inv
+
     public void ConsumeItemFromContext(ItemType item)
     {
         selectedItem = item;

@@ -161,12 +161,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c44869eb2dea4245a1348c255fe34145, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CraftingSceneView
-  interfacePrefab: {fileID: 2518848697378393342, guid: 40992342071149f43912dfbea1d229dd, type: 3}
+  interfacePrefab: {fileID: 1000}
   adultPortrait: {fileID: 2800000, guid: 3e661a98b78e438ea6de5fc42e7d80dc, type: 3}
+  portraitScale: 0.73
+  portraitPosition: {x: 22, y: 48}
   optionBrush: {fileID: 21300000, guid: 746e30c4ba58408e97dfe542e5656989, type: 3}
-  dialogueBrush: {fileID: 21300000, guid: c303a561b2e8402fbea607259503ba05, type: 3}
+  dialogueBrush: {fileID: 21300000, guid: d26f38473094b324089c733748b0f342, type: 3}
+  backgroundColor: {r: 0, g: 0, b: 0, a: 0}
+  buttonTextColor: {r: 1, g: 1, b: 1, a: 1}
+  selectionStyle: 1
+  selectedBrush: {fileID: 21300000, guid: 8c64fc10ffb657f40a1b09ce1c1c8d0d, type: 3}
+  selectedTextColor: {r: 0, g: 0, b: 0, a: 1}
+  selectedScale: 1.08
+  buttonFont: {fileID: 11400000, guid: 9a7b8007082ec35438e6b95b6c0102f8, type: 2}
+  textFont: {fileID: 11400000, guid: 43f1e515a01c1ad438457e0699f3458a, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

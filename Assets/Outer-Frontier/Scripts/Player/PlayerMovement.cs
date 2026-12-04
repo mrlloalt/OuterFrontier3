@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class PlayerMovement : MonoBehaviour
 {
@@ -21,7 +22,6 @@ public class PlayerMovement : MonoBehaviour
     public Transform cameraTransform;
 
     [Header("Fome")]
-    [Tooltip("Reservado para uso futuro (ex: modificador de velocidade). Hoje não afeta o movimento.")]
     public PlayerHunger hunger;
 
     [Header("Animação")]
@@ -35,9 +35,17 @@ public class PlayerMovement : MonoBehaviour
     public float regenDelay = 1.5f;
     [Range(0f, 1f)] public float minStaminaToRunPercent = 0.5f;
 
-    public bool IsExhausted { get; private set; } = false;
-    private float regenTimer;
+    [Header("Configuração")]
+    public string safeSceneName = "InHouse";
 
+    public bool IsExhausted { get; private set; } = false;
+
+    // NOVO: O HUD e a Introdução usam isso para bloquear a corrida
+    public static bool CanRun { get; set; } = true;
+
+    public bool IsMoving => moveDirection.magnitude >= 0.1f;
+
+    private float regenTimer;
     private Rigidbody rb;
     private Collider playerCollider;
     private Vector3 moveDirection;
@@ -58,13 +66,11 @@ public class PlayerMovement : MonoBehaviour
         currentStamina = maxStamina;
     }
 
-    // Chamado quando o script é desativado (ex: transição de cena)
     void OnDisable()
     {
         StopMovement();
     }
 
-    // Para o personagem na hora, mesmo com Shift e WASD pressionados
     public void StopMovement()
     {
         moveDirection = Vector3.zero;
@@ -103,7 +109,8 @@ public class PlayerMovement : MonoBehaviour
         if (KeyBindings.GetHeld(GameAction.MoveRight)) horizontal += 1f;
         if (KeyBindings.GetHeld(GameAction.MoveLeft)) horizontal -= 1f;
 
-        bool wantsToRun = KeyBindings.GetHeld(GameAction.Run) && !IsExhausted;
+        // MUDANÇA AQUI: Adicionado o "&& CanRun"
+        bool wantsToRun = KeyBindings.GetHeld(GameAction.Run) && !IsExhausted && CanRun;
 
         Vector3 inputDir = new Vector3(horizontal, 0f, vertical).normalized;
         bool isMoving = inputDir.magnitude >= 0.1f;
@@ -123,6 +130,17 @@ public class PlayerMovement : MonoBehaviour
 
     void HandleStamina()
     {
+        bool inSafeZone = SceneManager.GetActiveScene().name == safeSceneName;
+        if (inSafeZone)
+        {
+            if (currentStamina < maxStamina)
+            {
+                currentStamina = maxStamina;
+                IsExhausted = false;
+            }
+            return;
+        }
+
         if (isRunning && moveDirection.magnitude >= 0.1f)
         {
             currentStamina -= staminaDrainRate * Time.deltaTime;

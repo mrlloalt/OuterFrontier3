@@ -151,7 +151,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4292602093
+    rgba: 4294967295
   m_fontColor: {r: 0.93, g: 0.91, b: 0.86, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -164,7 +164,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: -1183493901
+  m_TextStyleHashCode: 0
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -324,7 +324,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4280889041
+    rgba: 4294967295
   m_fontColor: {r: 0.82, g: 0.18, b: 0.16, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -337,7 +337,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: -1183493901
+  m_TextStyleHashCode: 0
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -944,6 +944,10 @@ MonoBehaviour:
   selectedScale: 1.1
   selectedYOffset: 10
   animationSpeed: 15
+  clickScale: 0.85
+  clickColor: {r: 0.7, g: 0.7, b: 0.7, a: 1}
+  clickDownDuration: 0.05
+  clickUpDuration: 0.15
   keepHighlightWhileInside: {fileID: 0}
 --- !u!1 &7597753020558623796
 GameObject:
@@ -1036,6 +1040,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InventorySlotView
   background: {fileID: 5580836164427649060}
+  iconImage: {fileID: 0}
   itemLabel: {fileID: 5248141495398268733}
   quantityLabel: {fileID: 1649651552198371747}
   numberLabel: {fileID: 0}
@@ -1115,7 +1120,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4280889041
+    rgba: 4294967295
   m_fontColor: {r: 0.82, g: 0.18, b: 0.16, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -1128,7 +1133,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: -1183493901
+  m_TextStyleHashCode: 0
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -1389,7 +1394,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4290295992
+    rgba: 4294967295
   m_fontColor: {r: 0.72, g: 0.72, b: 0.72, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -1402,7 +1407,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: -1183493901
+  m_TextStyleHashCode: 0
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -1526,7 +1531,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4292602093
+    rgba: 4294967295
   m_fontColor: {r: 0.93, g: 0.91, b: 0.86, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -1539,7 +1544,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: -1183493901
+  m_TextStyleHashCode: 0
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2

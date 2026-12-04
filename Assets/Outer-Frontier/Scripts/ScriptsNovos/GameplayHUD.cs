@@ -60,6 +60,12 @@ public class GameplayHUD : MonoBehaviour
     public bool hideDuringGameOver = true;
     public string[] hiddenInScenes = { "MainMenu" };
 
+    [Header("Idle Fade (Cena Segura)")]
+    public bool enableIdleFadeInHouse = true;
+    public string safeSceneName = "InHouse";
+    public float idleTimeToShow = 3f;
+    public float fadeSpeed = 2f;
+
     private PlayerOxygen playerOxygen;
     private PlayerWarmth playerWarmth;
     private PlayerHunger playerHunger;
@@ -69,13 +75,19 @@ public class GameplayHUD : MonoBehaviour
     private float nextLookupTime;
     private bool inHiddenScene;
     private float nameTimer = 0f;
+    private bool canShowHUD = false;
 
-    private bool canShowHUD = false; // <-- NOVA VARIÁVEL DE CONTROLE
+    private float idleTimer = 0f;
+    private float targetAlpha = 0f;
+
+    // NOVO: Variáveis para a Notificação Central
+    private TMP_Text centerNotificationText;
+    private CanvasGroup centerNotificationGroup;
+    private float centerNotificationTimer = 0f;
 
     void Awake()
     {
         ForceCanvasScale();
-
         if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
 
         oxygen.SetPercent(1f);
@@ -96,17 +108,15 @@ public class GameplayHUD : MonoBehaviour
 
     void Start()
     {
-        // Começa invisível e espera o fade
         if (canvasGroup != null) canvasGroup.alpha = 0f;
         StartCoroutine(WaitForFade());
     }
 
     IEnumerator WaitForFade()
     {
-        yield return null; // Espera 1 frame para o FadeManager inicializar
+        yield return null;
         if (FadeManager.Instance != null && FadeManager.Instance.fadeImage != null)
         {
-            // Enquanto a tela estiver escura (alpha do fade > 0.9)
             while (FadeManager.Instance.fadeImage.color.a > 0.9f)
             {
                 yield return null;
@@ -114,11 +124,9 @@ public class GameplayHUD : MonoBehaviour
         }
         else
         {
-            // Fallback se não tiver FadeManager
             yield return new WaitForSeconds(1.5f);
         }
 
-        // O fade começou a clarear, pode liberar o HUD
         canShowHUD = true;
     }
 
@@ -152,6 +160,7 @@ public class GameplayHUD : MonoBehaviour
         playerSanity = null;
         playerMovement = null;
         nextLookupTime = 0f;
+        idleTimer = 0f;
 
         if (activeItemNameText != null)
         {
@@ -165,22 +174,49 @@ public class GameplayHUD : MonoBehaviour
 
     void Update()
     {
-        // O HUD SÓ FICA VISÍVEL SE O FADE PERMITIR
-        bool visible = canShowHUD &&
-                       !inHiddenScene &&
-                       !(hideDuringGameOver && GameOverManager.IsGameOver) &&
-                       !InventoryUI.IsOpen &&
-                       !CraftingNpc.IsMenuOpen &&
-                       !PauseManager.IsPaused;
-
-
-        if (canvasGroup != null) canvasGroup.alpha = visible ? 1f : 0f;
-
-        UpdateItemNameFade();
-
-        if (!visible) return;
-
         FindPlayerStats();
+
+        // Atualiza o timer da notificação central (se existir)
+        UpdateCenterNotification();
+
+        bool isUiBlocking = !canShowHUD ||
+                            inHiddenScene ||
+                            (hideDuringGameOver && GameOverManager.IsGameOver) ||
+                            InventoryUI.IsOpen ||
+                            CraftingNpc.IsMenuOpen ||
+                            PauseManager.IsPaused ||
+                            SimpleDialogueUI.IsOpen; // <-- Continua bloqueando
+
+        float desiredAlpha = isUiBlocking ? 0f : 1f;
+
+        bool inSafeZone = enableIdleFadeInHouse && SceneManager.GetActiveScene().name == safeSceneName;
+
+        if (!isUiBlocking && inSafeZone)
+        {
+            if (playerMovement != null && playerMovement.IsMoving)
+            {
+                idleTimer = 0f;
+                desiredAlpha = 0f;
+            }
+            else
+            {
+                idleTimer += Time.unscaledDeltaTime;
+                if (idleTimer < idleTimeToShow)
+                    desiredAlpha = 0f;
+            }
+        }
+        else
+        {
+            idleTimer = 0f;
+        }
+
+        if (canvasGroup != null)
+        {
+            targetAlpha = desiredAlpha;
+            canvasGroup.alpha = Mathf.MoveTowards(canvasGroup.alpha, targetAlpha, Time.unscaledDeltaTime * fadeSpeed);
+        }
+
+        if (isUiBlocking) return;
 
         if (playerOxygen != null) oxygen.SetPercent(Percent(playerOxygen.currentOxygen, playerOxygen.maxOxygen));
         if (playerWarmth != null) cold.SetPercent(Percent(playerWarmth.currentWarmth, playerWarmth.maxWarmth));
@@ -189,6 +225,70 @@ public class GameplayHUD : MonoBehaviour
 
         if (playerMovement != null && staminaRing != null)
             staminaRing.fillAmount = playerMovement.currentStamina / playerMovement.maxStamina;
+
+        UpdateItemNameFade();
+    }
+
+    // NOVO: Método para criar e mostrar o texto gigante no centro da tela
+    public void ShowCenterNotification(string text)
+    {
+        if (centerNotificationText == null)
+        {
+            // Cria um Canvas próprio para o texto, garantindo que ele apareça mesmo se o HUD estiver invisível
+            GameObject go = new GameObject("CenterNotification", typeof(RectTransform), typeof(Canvas), typeof(TextMeshProUGUI), typeof(CanvasGroup));
+            go.layer = LayerMask.NameToLayer("UI");
+
+            Canvas canvas = go.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 300; // Fica acima do menu de Craft (que é 200)
+
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(0, 100); // Um pouco acima do centro exato
+            rt.sizeDelta = new Vector2(1200, 200);
+
+            centerNotificationText = go.GetComponent<TextMeshProUGUI>();
+
+            // Tenta pegar a fonte do HUD, se não tiver usa a padrão
+            if (activeItemNameText != null && activeItemNameText.font != null)
+                centerNotificationText.font = activeItemNameText.font;
+            else
+                centerNotificationText.font = TMP_Settings.defaultFontAsset;
+
+            centerNotificationText.fontSize = 60;
+            centerNotificationText.fontStyle = FontStyles.Bold;
+            centerNotificationText.color = Color.white;
+            centerNotificationText.alignment = TextAlignmentOptions.Center;
+            centerNotificationText.textWrappingMode = TextWrappingModes.NoWrap;
+
+            centerNotificationGroup = go.GetComponent<CanvasGroup>();
+            centerNotificationGroup.blocksRaycasts = false;
+            centerNotificationGroup.interactable = false;
+            centerNotificationGroup.alpha = 0f;
+        }
+
+        centerNotificationText.text = text;
+        centerNotificationTimer = 3f; // Dura 3 segundos
+        centerNotificationGroup.alpha = 1f;
+    }
+
+    void UpdateCenterNotification()
+    {
+        if (centerNotificationGroup == null) return;
+
+        if (centerNotificationTimer > 0f)
+        {
+            centerNotificationTimer -= Time.unscaledDeltaTime;
+            // Faz um fade out no último segundo
+            if (centerNotificationTimer < 1f)
+                centerNotificationGroup.alpha = centerNotificationTimer;
+        }
+        else if (centerNotificationGroup.alpha > 0f)
+        {
+            centerNotificationGroup.alpha = 0f;
+        }
     }
 
     void UpdateItemNameFade()

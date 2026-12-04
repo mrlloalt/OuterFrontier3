@@ -148,67 +148,6 @@ public sealed class CraftingNpc : MonoBehaviour, IInteractable
     private static GameObject grandpaPrefab;
     private static bool grandpaPrefabLoaded;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void RegisterSceneSpawner()
-    {
-        SceneManager.sceneLoaded -= OnSceneLoaded;
-        SceneManager.sceneLoaded += OnSceneLoaded;
-        ScheduleNpc(SceneManager.GetActiveScene());
-    }
-
-    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        ScheduleNpc(scene);
-    }
-
-    private static void ScheduleNpc(Scene scene)
-    {
-        if (SceneLoader.Instance != null)
-            SceneLoader.Instance.StartCoroutine(SpawnAfterSceneLoad(scene));
-        else
-            EnsureNpc(scene);
-    }
-
-    private static IEnumerator SpawnAfterSceneLoad(Scene scene)
-    {
-        yield return null;
-        if (SceneManager.GetActiveScene().handle == scene.handle)
-            EnsureNpc(scene);
-    }
-
-    private static void EnsureNpc(Scene scene)
-    {
-        if (scene.name != "InHouse")
-            return;
-
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player == null || player.GetComponentInParent<PlayerInventory>() == null)
-            return;
-
-        CraftingNpc existingNpc = FindAnyObjectByType<CraftingNpc>();
-        GameObject npc = existingNpc != null ? existingNpc.gameObject : new GameObject("Cabin Crafting NPC");
-        GameObject spawnPoint = GameObject.Find("SpawnPoint");
-        Vector3 anchorPosition = spawnPoint != null ? spawnPoint.transform.position : player.transform.position;
-        Vector3 right = spawnPoint != null ? spawnPoint.transform.right : player.transform.right;
-        right.y = 0f;
-        if (right.sqrMagnitude < 0.001f)
-            right = Vector3.right;
-        npc.transform.position = anchorPosition + right.normalized * 1250f;
-        Vector3 direction = player.transform.position - npc.transform.position;
-        direction.y = 0f;
-        if (direction.sqrMagnitude > 0.001f)
-            npc.transform.rotation = Quaternion.LookRotation(direction);
-
-        if (existingNpc != null)
-            return;
-
-        Rigidbody body = npc.AddComponent<Rigidbody>();
-        body.isKinematic = true;
-        body.useGravity = false;
-        npc.AddComponent<CapsuleCollider>();
-        npc.AddComponent<CraftingNpc>();
-    }
-
     public Transform GetInteractionTransform() => transform;
 
     public string GetInteractionName() => "Conversar";
@@ -217,7 +156,18 @@ public sealed class CraftingNpc : MonoBehaviour, IInteractable
 
     public void Interact()
     {
-        if (playerNearby && !IsMenuOpen) OpenMenu();
+        if (playerNearby && !IsMenuOpen)
+        {
+            // Verifica se a introdução já acabou
+            if (StoryIntroManager.Instance != null && !StoryIntroManager.Instance.IntroFinished)
+            {
+                StoryIntroManager.Instance.StartIntro();
+            }
+            else
+            {
+                OpenMenu();
+            }
+        }
     }
 
     private void Awake()
@@ -537,7 +487,6 @@ public sealed class CraftingNpc : MonoBehaviour, IInteractable
     {
         detailMode = DetailMode.Recipe;
         SetVisiblePanel(homePanel);
-        // Keep the live button actions while matching the dialogue choices from the UI reference.
         SetButtonLabel(questionsButton, "Informações");
         SetButtonLabel(talkButton, "Conversar");
         SetButtonLabel(exitButton, "Até logo!");
@@ -716,6 +665,7 @@ public sealed class CraftingNpc : MonoBehaviour, IInteractable
         detailMode = DetailMode.Conversation;
         SetVisiblePanel(recipeDetailsPanel);
         string line = AdultStatusManager.GetNextConversationLine();
+        QuestManager.ReportEvent("talk:adulto");
         PlayerSanity sanity = playerInventory != null
             ? playerInventory.GetComponentInParent<PlayerSanity>()
             : null;
@@ -852,6 +802,7 @@ public sealed class CraftingNpc : MonoBehaviour, IInteractable
         }
 
         float recovered = AdultStatusManager.RestoreHunger(foodHungerRecovery);
+        QuestManager.ReportEvent("feed:adulto");
         ShowFoodDetails(selectedFood);
         messageText.text = "Alimento entregue. Fome do Adulto +" + Mathf.RoundToInt(recovered) + ".";
     }
@@ -884,6 +835,7 @@ public sealed class CraftingNpc : MonoBehaviour, IInteractable
 
         bool crafted = playerInventory != null &&
             playerInventory.TryCraftItems(recipe.Ingredients, recipe.Output, recipe.OutputCount);
+        if (crafted) QuestManager.ReportCraft(recipe.Output, recipe.OutputCount);
         ShowRecipe(recipe);
         messageText.text = crafted
             ? "Criado: " + GetItemName(recipe.Output) + " x" + recipe.OutputCount
@@ -936,24 +888,10 @@ public sealed class CraftingNpc : MonoBehaviour, IInteractable
             button.name = "RecipeButton_" + i;
             button.gameObject.SetActive(true);
             recipeButtons.Add(button);
-            CraftingSceneView sceneView = FindAnyObjectByType<CraftingSceneView>();
-            if (sceneView != null)
-            {
-                RectTransform recipeRect = button.GetComponent<RectTransform>();
-                recipeRect.sizeDelta = new Vector2(880f, 74f);
-                TextMeshProUGUI recipeLabel = button.GetComponentInChildren<TextMeshProUGUI>(true);
-                if (recipeLabel != null)
-                {
-                    recipeLabel.enableAutoSizing = true;
-                    recipeLabel.fontSizeMin = 25f;
-                    recipeLabel.fontSizeMax = 35f;
-                    recipeLabel.fontSize = 35f;
-                    recipeLabel.color = Color.white;
-                }
-                Image recipeImage = button.GetComponent<Image>();
-                if (recipeImage != null) { recipeImage.sprite = Resources.Load<Sprite>("UI/Crafting/OptionBrush"); recipeImage.color = Color.white; }
-            }
         }
+
+        CraftingSceneView sceneView = FindAnyObjectByType<CraftingSceneView>();
+        if (sceneView != null) sceneView.StyleGeneratedOptions(content);
         return true;
     }
 }

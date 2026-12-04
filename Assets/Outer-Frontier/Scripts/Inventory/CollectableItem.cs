@@ -71,6 +71,8 @@ public class CollectableItem : MonoBehaviour, IInteractable
 
         currentInventory.AddItem(itemType, 0, quantity);
         ApplyEffect();
+        // Item que o jogador dropou e pegou de volta nao conta para quests
+        if (!isDropped) QuestManager.ReportCollection(itemType, Mathf.Max(1, quantity));
 
         if (InteractionUI.Instance != null)
             InteractionUI.Instance.RemoveNearby(this);

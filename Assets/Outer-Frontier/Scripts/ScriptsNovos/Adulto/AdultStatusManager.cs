@@ -168,6 +168,41 @@ public sealed class AdultStatusManager : MonoBehaviour
             instance.pendingAutomaticDialogues.Clear();
     }
 
+    // ===== Save =====
+
+    public static void ExportToSave(SaveData data)
+    {
+        InitializeStateIfNeeded();
+        data.hasAdultState = true;
+        data.adultHunger = hunger;
+        data.adultPeriodElapsed = periodElapsed;
+        data.adultConversationsUsed = conversationsUsedThisPeriod;
+        data.adultReportedMilestones = new List<int>();
+        foreach (AdultStoryMilestone m in reportedMilestones) data.adultReportedMilestones.Add((int)m);
+        data.adultCompletedMilestones = new List<int>();
+        foreach (AdultStoryMilestone m in completedMilestones) data.adultCompletedMilestones.Add((int)m);
+        data.adultUnlockedTopics = new List<int>();
+        foreach (AdultQuestionTopic t in unlockedTopics) data.adultUnlockedTopics.Add((int)t);
+    }
+
+    /// <summary>Saves antigos (sem estado do Adulto) comecam com ele alimentado.</summary>
+    public static void ImportFromSave(SaveData data)
+    {
+        ResetForNewGame();
+        if (data == null || !data.hasAdultState) return;
+
+        // Minimo de 1 para nao morrer no instante em que o save carrega
+        hunger = Mathf.Clamp(data.adultHunger, 1f, MaxHunger);
+        periodElapsed = Mathf.Clamp(data.adultPeriodElapsed, 0f, ConversationPeriodSeconds);
+        conversationsUsedThisPeriod = Mathf.Max(0, data.adultConversationsUsed);
+        if (data.adultReportedMilestones != null)
+            foreach (int m in data.adultReportedMilestones) reportedMilestones.Add((AdultStoryMilestone)m);
+        if (data.adultCompletedMilestones != null)
+            foreach (int m in data.adultCompletedMilestones) completedMilestones.Add((AdultStoryMilestone)m);
+        if (data.adultUnlockedTopics != null)
+            foreach (int t in data.adultUnlockedTopics) unlockedTopics.Add((AdultQuestionTopic)t);
+    }
+
     public static float RestoreHunger(float amount)
     {
         InitializeStateIfNeeded();

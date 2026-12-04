@@ -112,6 +112,8 @@ public static class SaveManager
         restartScene = null;
         collected.Clear();
         PlayTime = 0f;
+        QuestManager.ResetProgress();
+        AdultStatusManager.ResetForNewGame();
     }
 
     // =========================================================
@@ -287,6 +289,8 @@ public static class SaveManager
         }
 
         d.collectedItems = new List<string>(collected);
+        QuestManager.ExportToSave(d);
+        AdultStatusManager.ExportToSave(d);
         return d;
     }
 
@@ -358,6 +362,7 @@ public static class SaveManager
             ChestStorageManager.ResetAll();
             /// ================
             PlayerHunger.ResetSavedHunger();
+            AdultStatusManager.ResetForNewGame();
             SceneManager.LoadScene(scene);
             return true;
         }
@@ -388,6 +393,10 @@ public static class SaveManager
         HidingSpot.ResetHidingState();
         PlayerInventory.ResetAll();
         PlayerHunger.ResetSavedHunger();
+
+        // Antes de carregar a cena, para nao contar a chegada na sessao anterior
+        QuestManager.ImportFromSave(d);
+        AdultStatusManager.ImportFromSave(d);
 
         SceneManager.LoadScene(d.sceneName);
         return true;

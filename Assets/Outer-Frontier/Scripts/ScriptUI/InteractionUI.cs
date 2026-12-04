@@ -73,7 +73,7 @@ public class InteractionUI : MonoBehaviour
         // Se estiver forçado a esconder (ex: minigame do boss), ignora todo o resto
         if (isForcedHidden) return;
 
-        if (PauseManager.IsPaused || InventoryUI.IsOpen || CraftingNpc.IsMenuOpen)
+        if (PauseManager.IsPaused || InventoryUI.IsOpen || CraftingNpc.IsMenuOpen || SimpleDialogueUI.IsOpen)
         {
             HidePrompt();
             return;

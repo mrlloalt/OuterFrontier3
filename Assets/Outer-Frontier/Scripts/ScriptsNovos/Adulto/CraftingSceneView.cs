@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -8,8 +9,34 @@ public sealed class CraftingSceneView : MonoBehaviour
 {
     [SerializeField] private GameObject interfacePrefab;
     [SerializeField] private Texture2D adultPortrait;
+    [Header("Posição do Adulto (tela de 1920x1080)")]
+    [Tooltip("Tamanho do Adulto. 1 = tamanho original da imagem (muito grande). Diminua para ele ficar menor.")]
+    [SerializeField] private float portraitScale = 0.73f;
+    [Tooltip("Posição X,Y do canto superior esquerdo da imagem do Adulto. Y maior = mais pra baixo.")]
+    [SerializeField] private Vector2 portraitPosition = new Vector2(22f, 48f);
+    [Tooltip("Pincelada dos botões. Arraste a sua aqui.")]
     [SerializeField] private Sprite optionBrush;
     [SerializeField] private Sprite dialogueBrush;
+    [Tooltip("Cor do fundo da tela de craft. Alpha 0 = transparente, mostra o jogo atras. Aumente o alpha para escurecer.")]
+    [SerializeField] private Color backgroundColor = new Color(0f, 0f, 0f, 0f);
+
+    [Header("Botões")]
+    [SerializeField] private Color buttonTextColor = Color.white;
+
+    [Header("Efeito de seleção (estilo do pause)")]
+    [Tooltip("Ligado: botões com fundo preto; o selecionado fica com o fundo branco e o texto preto. Desligado: só o fundo preto, sem efeito.")]
+    [SerializeField] private bool selectionStyle = true;
+    [Tooltip("Pincelada usada como fundo dos botões: preta normalmente, branca no selecionado (ex: hud_selection_bar_white). Vazio = usa a Option Brush.")]
+    [SerializeField] private Sprite selectedBrush;
+    [SerializeField] private Color selectedTextColor = Color.black;
+    [Tooltip("Aumento do botão selecionado (1 = sem aumento).")]
+    [SerializeField] private float selectedScale = 1.08f;
+
+    [Header("Fontes (vazio = fonte padrão)")]
+    [Tooltip("Texto dos botões (menu e lista de receitas, alimentos e assuntos).")]
+    [SerializeField] private TMP_FontAsset buttonFont;
+    [Tooltip("Nome 'Adulto', falas, mensagem do topo e texto de detalhes.")]
+    [SerializeField] private TMP_FontAsset textFont;
     private RectTransform page;
     private RectTransform canvasRect;
     private RectTransform conversationStrip;
@@ -38,7 +65,7 @@ public sealed class CraftingSceneView : MonoBehaviour
 
         // Disable the previous decorative containers, retaining their referenced controls below.
         for (int i = 0; i < root.transform.childCount; i++) root.transform.GetChild(i).gameObject.SetActive(false);
-        Image backdrop = Image("SceneBackground", root.transform, null, Color.white);
+        Image backdrop = Image("SceneBackground", root.transform, null, backgroundColor);
         Stretch(backdrop.rectTransform);
         backdrop.raycastTarget = true;
         page = Rect("Page11", root.transform);
@@ -47,7 +74,7 @@ public sealed class CraftingSceneView : MonoBehaviour
 
         RectTransform portraitRect = Rect("AdultPortrait", page);
         // Crop white export margins in the source asset so the character occupies the left third.
-        Position(portraitRect, 12f, -24f, 1010f, 2466f);
+        Position(portraitRect, portraitPosition.x, portraitPosition.y, 1010f * portraitScale, 2466f * portraitScale);
         RawImage portrait = portraitRect.gameObject.AddComponent<RawImage>();
         portrait.texture = adultPortrait;
         portrait.uvRect = new Rect(0f, 0f, 1f, 1f);
@@ -62,7 +89,7 @@ public sealed class CraftingSceneView : MonoBehaviour
             Button button = choices[i];
             button.transform.SetParent(ui.homePanel.transform, false);
             button.gameObject.SetActive(true);
-            Position(button.GetComponent<RectTransform>(), 920f, 38f + i * 142f, 960f, 108f);
+            Position(button.GetComponent<RectTransform>(), 924f, 58f + i * 118f, 940f, 98f);
             StyleButton(button, labels[i]);
         }
 
@@ -78,6 +105,9 @@ public sealed class CraftingSceneView : MonoBehaviour
             panelImage.sprite = dialogueBrush;
             panelImage.color = Color.white;
         }
+        if (selectionStyle)
+            foreach (Button action in new[] { ui.recipeBackButton, ui.detailBackButton, ui.confirmButton })
+                if (action != null) StyleAction(action);
         ui.messageText.transform.SetParent(page, false);
         ui.messageText.gameObject.SetActive(true);
         Position(ui.messageText.rectTransform, 950f, 15f, 900f, 50f);
@@ -92,26 +122,43 @@ public sealed class CraftingSceneView : MonoBehaviour
         strip.SetParent(page, false);
         conversationStrip = strip;
         // The dialogue sits below the option rows and uses the brush's natural aspect ratio.
-        Position(strip, 60f, 720f, 1280f, 340f);
+        Position(strip, 200f, 660f, 1530f, 380f);
         Image brush = strip.gameObject.AddComponent<Image>();
         brush.sprite = dialogueBrush;
         brush.color = Color.white;
         brush.raycastTarget = false;
         TMP_FontAsset font = choices[0].GetComponentInChildren<TextMeshProUGUI>(true).font;
-        TextMeshProUGUI speaker = Text("Speaker", strip, "Adulto", font, 68f,
-            new Vector2(145f, 48f), new Vector2(430f, 80f));
+        TextMeshProUGUI speaker = Text("Speaker", strip, "Adulto", font, 50f,
+            new Vector2(189f, 26f), new Vector2(430f, 76f));
         speaker.alignment = TextAlignmentOptions.Left;
         RectTransform bubble = Rect("SpeechIcon", strip);
-        Position(bubble, 55f, 35f, 65f, 65f);
+        Position(bubble, 104f, 36f, 56f, 56f);
         bubble.gameObject.AddComponent<CraftingSpeechBubble>().raycastTarget = false;
-        TextMeshProUGUI dialogue = Text("DialogueText", strip, "Precisando de algo garoto?", TMP_Settings.defaultFontAsset, 60f,
-            new Vector2(145f, 132f), new Vector2(1080f, 175f));
+        TextMeshProUGUI dialogue = Text("DialogueText", strip, "Precisando de algo garoto?", TMP_Settings.defaultFontAsset, 46f,
+            new Vector2(190f, 110f), new Vector2(1150f, 175f));
         dialogue.alignment = TextAlignmentOptions.Center;
         dialogue.textWrappingMode = TextWrappingModes.Normal;
         dialogue.overflowMode = TextOverflowModes.Overflow;
         dialogue.fontSizeMin = 24f;
-        dialogue.fontSizeMax = 60f;
+        dialogue.fontSizeMax = 46f;
+        if (textFont != null)
+        {
+            speaker.font = textFont;
+            dialogue.font = textFont;
+            ui.messageText.font = textFont;
+            if (ui.detailText != null) ui.detailText.font = textFont;
+        }
         ui.conversationText = dialogue;
+        TuneScroll(ui.recipeScroll);
+        TuneScroll(ui.detailScroll);
+        if (ui.detailText != null)
+        {
+            ui.detailText.enableAutoSizing = false;
+            ui.detailText.fontSize = 46f;
+        }
+        ui.messageText.fontSizeMin = 28f;
+        ui.messageText.fontSizeMax = 40f;
+        ui.messageText.fontSize = 40f;
         ui.homePanel.SetActive(true);
         ui.recipesPanel.SetActive(false);
         ui.recipeDetailsPanel.SetActive(false);
@@ -125,10 +172,20 @@ public sealed class CraftingSceneView : MonoBehaviour
     public void StyleGeneratedOptions(Transform content)
     {
         if (content == null) return;
+        TuneScroll(content.GetComponentInParent<ScrollRect>());
         foreach (Button button in content.GetComponentsInChildren<Button>(true))
         {
             RectTransform rect = button.GetComponent<RectTransform>();
-            rect.sizeDelta = new Vector2(880f, 74f);
+            float width = 880f;
+            ScrollRect owner = button.GetComponentInParent<ScrollRect>();
+            if (owner != null && owner.viewport != null && owner.viewport.rect.width > 100f)
+                width = Mathf.Min(width, owner.viewport.rect.width - 70f);
+            rect.sizeDelta = new Vector2(width, 104f);
+            LayoutElement layout = button.GetComponent<LayoutElement>();
+            if (layout == null) layout = button.gameObject.AddComponent<LayoutElement>();
+            layout.preferredWidth = width;
+            layout.minHeight = 104f;
+            layout.preferredHeight = 104f;
             Image image = button.GetComponent<Image>();
             if (image != null)
             {
@@ -136,16 +193,37 @@ public sealed class CraftingSceneView : MonoBehaviour
                 image.color = Color.white;
                 image.type = UnityEngine.UI.Image.Type.Simple;
             }
+            ApplyButtonColors(button);
+            if (selectionStyle) ApplySelectionStyle(button);
             TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>(true);
             if (label == null) continue;
-            label.fontSize = 35f;
-            label.fontSizeMin = 25f;
-            label.fontSizeMax = 35f;
+            if (buttonFont != null) label.font = buttonFont;
+            label.fontSize = 46f;
+            label.fontSizeMin = 28f;
+            label.fontSizeMax = 46f;
             label.enableAutoSizing = true;
-            label.color = Color.white;
+            label.textWrappingMode = TextWrappingModes.Normal;
+            label.overflowMode = TextOverflowModes.Truncate;
+            label.color = buttonTextColor;
             label.alignment = TextAlignmentOptions.Center;
             Stretch(label.rectTransform);
+            label.rectTransform.offsetMin = new Vector2(40f, 6f);
+            label.rectTransform.offsetMax = new Vector2(-40f, -6f);
         }
+    }
+
+    /// <summary>Rolagem mais solta: roda do mouse rápida, arrastar com inércia e pouca resistência.</summary>
+    private static void TuneScroll(ScrollRect scroll)
+    {
+        if (scroll == null) return;
+        scroll.scrollSensitivity = 20f;
+        scroll.movementType = ScrollRect.MovementType.Elastic;
+        scroll.elasticity = 0.08f;
+        scroll.inertia = true;
+        scroll.decelerationRate = 0.12f;
+        scroll.horizontal = false;
+        scroll.vertical = true;
+        if (EventSystem.current != null) EventSystem.current.pixelDragThreshold = 4;
     }
 
     private void FitPage()
@@ -160,6 +238,17 @@ public sealed class CraftingSceneView : MonoBehaviour
         page.localScale = new Vector3(scale, scale, 1f);
     }
 
+    private static void ApplyButtonColors(Button button)
+    {
+        ColorBlock colors = button.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(0.72f, 0.83f, 0.88f);
+        colors.selectedColor = colors.highlightedColor;
+        colors.pressedColor = new Color(0.5f, 0.68f, 0.76f);
+        colors.disabledColor = new Color(0.5f, 0.5f, 0.5f, 0.6f);
+        button.colors = colors;
+    }
+
     private void StyleButton(Button button, string label)
     {
         Image image = button.GetComponent<Image>();
@@ -168,22 +257,51 @@ public sealed class CraftingSceneView : MonoBehaviour
         image.type = UnityEngine.UI.Image.Type.Simple;
         image.preserveAspect = false;
         foreach (Outline outline in button.GetComponents<Outline>()) outline.enabled = false;
-        ColorBlock colors = button.colors;
-        colors.normalColor = Color.white;
-        colors.highlightedColor = new Color(0.72f, 0.83f, 0.88f);
-        colors.selectedColor = colors.highlightedColor;
-        colors.pressedColor = new Color(0.5f, 0.68f, 0.76f);
-        button.colors = colors;
+        ApplyButtonColors(button);
         TextMeshProUGUI text = button.GetComponentInChildren<TextMeshProUGUI>(true);
         text.text = label;
         Stretch(text.rectTransform);
-        text.color = Color.white;
+        text.color = buttonTextColor;
+        if (buttonFont != null) text.font = buttonFont;
         text.fontStyle = FontStyles.Normal;
-        text.fontSize = 42f;
+        text.fontSize = 54f;
         text.enableAutoSizing = true;
-        text.fontSizeMin = 28f;
-        text.fontSizeMax = 42f;
+        text.fontSizeMin = 34f;
+        text.fontSizeMax = 54f;
         text.alignment = TextAlignmentOptions.Center;
+        if (selectionStyle) ApplySelectionStyle(button);
+    }
+
+    private void StyleAction(Button button)
+    {
+        ApplySelectionStyle(button);
+        TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (label == null) return;
+        label.color = buttonTextColor;
+        if (buttonFont != null) label.font = buttonFont;
+        label.enableAutoSizing = false;
+        label.fontSize = 46f;
+    }
+
+    /// <summary>Botão com a pincelada preta; o selecionado fica com a mesma pincelada branca (e texto preto).</summary>
+    private void ApplySelectionStyle(Button button)
+    {
+        Image image = button.GetComponent<Image>();
+        if (image == null) return;
+        image.sprite = selectedBrush != null ? selectedBrush : optionBrush;
+        image.type = UnityEngine.UI.Image.Type.Simple;
+        image.preserveAspect = false;
+        image.raycastTarget = true;
+        button.transition = Selectable.Transition.None;
+
+        // remove a pincelada extra de versões anteriores
+        Transform old = button.transform.Find("SelectionBrush");
+        if (old != null) Destroy(old.gameObject);
+
+        CraftingBrushButton effect = button.GetComponent<CraftingBrushButton>();
+        if (effect == null) effect = button.gameObject.AddComponent<CraftingBrushButton>();
+        effect.Setup(image, button.GetComponentInChildren<TextMeshProUGUI>(true),
+            buttonTextColor, selectedTextColor, selectedScale);
     }
 
     private static void ReparentPanel(GameObject panel, Transform parent)
@@ -272,5 +390,88 @@ internal sealed class CraftingSpeechBubble : MaskableGraphic
             vh.AddVert(center + new Vector2(Mathf.Cos(angle) * radius.x, Mathf.Sin(angle) * radius.y), color, Vector2.zero);
             if (i > 0) vh.AddTriangle(start, start + i, start + i + 1);
         }
+    }
+}
+
+/// <summary>Efeito de seleção do pause: pincelada no botão selecionado, texto muda de cor e o botão cresce um pouco.</summary>
+internal sealed class CraftingBrushButton : MonoBehaviour, ISelectHandler, IDeselectHandler, IPointerEnterHandler
+{
+    private static readonly Color DisabledColor = new Color(0.45f, 0.45f, 0.45f, 1f);
+
+    private Image brush;
+    private TMP_Text label;
+    private Color normalColor = Color.white;
+    private Color selectedColor = Color.black;
+    private float scaleFactor = 1.08f;
+    private Selectable selectable;
+    private RectTransform rect;
+    private Vector3 baseScale = Vector3.one;
+    private bool baseSaved;
+    private bool selected;
+    private bool shown;
+    private bool interactableShown = true;
+
+    public void Setup(Image selectionBrush, TMP_Text text, Color normal, Color selectedText, float scale)
+    {
+        brush = selectionBrush;
+        label = text;
+        normalColor = normal;
+        selectedColor = selectedText;
+        scaleFactor = Mathf.Max(1f, scale);
+        selectable = GetComponent<Selectable>();
+        rect = transform as RectTransform;
+        SaveBase();
+        Refresh();
+    }
+
+    private void SaveBase()
+    {
+        if (baseSaved || rect == null) return;
+        baseScale = rect.localScale;
+        baseSaved = true;
+    }
+
+    private void OnEnable()
+    {
+        selected = false;
+        SaveBase();
+        if (rect != null && baseSaved) rect.localScale = baseScale;
+        Refresh();
+    }
+
+    private void OnDisable()
+    {
+        if (rect != null && baseSaved) rect.localScale = baseScale;
+    }
+
+    private void Update()
+    {
+        bool interactable = selectable == null || selectable.IsInteractable();
+        bool on = selected && interactable;
+        if (on != shown || interactable != interactableShown) Refresh();
+
+        if (rect != null && baseSaved)
+        {
+            Vector3 target = shown ? new Vector3(baseScale.x * scaleFactor, baseScale.y * scaleFactor, baseScale.z) : baseScale;
+            rect.localScale = Vector3.Lerp(rect.localScale, target, Time.unscaledDeltaTime * 15f);
+        }
+    }
+
+    private void Refresh()
+    {
+        interactableShown = selectable == null || selectable.IsInteractable();
+        shown = selected && interactableShown;
+        if (brush != null) brush.color = shown ? Color.white : Color.black;
+        if (label != null)
+            label.color = !interactableShown ? DisabledColor : (shown ? selectedColor : normalColor);
+    }
+
+    public void OnSelect(BaseEventData eventData) { selected = true; Refresh(); }
+    public void OnDeselect(BaseEventData eventData) { selected = false; Refresh(); }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        if (selectable != null && !selectable.IsInteractable()) return;
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(gameObject);
     }
 }

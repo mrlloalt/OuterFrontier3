@@ -18,16 +18,15 @@ public class SaveEquippedEntry
     public List<int> keyIDs = new List<int>();
 }
 
-[Serializable]
-
 /// Novo inv
-/// [Serializable]
+[Serializable]
 public class SaveChestEntry
 {
     public string chestID;
     public List<SaveItemEntry> items = new List<SaveItemEntry>();
 }
-///  ================================================================
+
+[Serializable]
 public class SaveData
 {
     public int version = 1;
@@ -68,4 +67,17 @@ public class SaveData
     /// Novo inv
     // Baús de armazenamento
     public List<SaveChestEntry> chests = new List<SaveChestEntry>();
+
+    // Quests (IDs estaveis permitem mudar a ordem dos objetivos sem perder progresso)
+    public List<QuestSaveEntry> quests = new List<QuestSaveEntry>();
+    public List<string> questEvents = new List<string>();
+
+    // Adulto (false = save antigo, sem estado do Adulto)
+    public bool hasAdultState;
+    public float adultHunger;
+    public float adultPeriodElapsed;
+    public int adultConversationsUsed;
+    public List<int> adultReportedMilestones = new List<int>();
+    public List<int> adultCompletedMilestones = new List<int>();
+    public List<int> adultUnlockedTopics = new List<int>();
 }

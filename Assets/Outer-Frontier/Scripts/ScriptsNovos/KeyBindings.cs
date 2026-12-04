@@ -5,7 +5,7 @@ using UnityEngine;
 public enum GameAction
 {
     MoveForward, MoveBack, MoveLeft, MoveRight, Run, Jump, Interact, Inventory, Flashlight,
-    MinigameLeft, MinigameRight, HotbarUse, Hotbar1, Hotbar2, Hotbar3, Hotbar4, Hotbar5, HotbarDrop, Pause
+    MinigameLeft, MinigameRight, HotbarUse, Hotbar1, Hotbar2, Hotbar3, Hotbar4, Hotbar5, HotbarDrop, Pause, QuestJournal
 }
 
 [Serializable]
@@ -77,6 +77,7 @@ public static class KeyBindings
         { GameAction.Hotbar4,       KeyBinding.FromKey(KeyCode.Alpha4) },
         { GameAction.Hotbar5,       KeyBinding.FromKey(KeyCode.Alpha5) },
         { GameAction.Pause,         KeyBinding.FromKey(KeyCode.Escape) },
+        { GameAction.QuestJournal,  KeyBinding.FromKey(KeyCode.J) },
     };
 
     static GameAction? rebinding;

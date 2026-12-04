@@ -10,7 +10,8 @@ using UnityEngine.UI;
 /// O PauseSaveMenu adiciona este componente sozinho. So coloque no objeto PauseMenu pelo
 /// Inspector se quiser ajustar os valores abaixo.
 ///
-/// Para trocar o objetivo por codigo (ex: sistema de quests):
+/// O objetivo e a dica vem do sistema de quests (QuestManager). Para forcar um texto
+/// por codigo (ignora as quests):
 ///     PauseRightLayout.SetObjective("Va ate o Bunker Sul", "Leve a lanterna.");
 /// </summary>
 public class PauseRightLayout : MonoBehaviour
@@ -54,6 +55,17 @@ public class PauseRightLayout : MonoBehaviour
     TMP_Text objectiveText;
     TMP_Text tipText;
     bool built;
+
+    void OnEnable()
+    {
+        QuestManager.OnChanged += RefreshTexts;
+        RefreshTexts();
+    }
+
+    void OnDisable()
+    {
+        QuestManager.OnChanged -= RefreshTexts;
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics()
@@ -152,10 +164,38 @@ public class PauseRightLayout : MonoBehaviour
         if (hint != null) MoveTo(hint.rectTransform, hintY);
     }
 
+    /// <summary>Objetivo = primeiro objetivo pendente da missao ativa. Dica = descricao da missao.</summary>
     void RefreshTexts()
     {
-        if (objectiveText != null) objectiveText.text = currentObjective ?? defaultObjective;
-        if (tipText != null) tipText.text = currentTip ?? defaultTip;
+        if (objectiveText == null && tipText == null) return;
+
+        string objective = defaultObjective;
+        string tip = defaultTip;
+
+        QuestJournal journal = QuestManager.Journal;
+        QuestData quest = journal.ActiveQuest;
+        if (quest != null)
+        {
+            objective = quest.title;
+            foreach (QuestData.Objective item in quest.objectives)
+            {
+                int count = journal.GetCount(quest, item);
+                if (count >= item.RequiredAmount) continue;
+                objective = item.RequiredAmount > 1
+                    ? item.description + " (" + count + "/" + item.RequiredAmount + ")"
+                    : item.description;
+                break;
+            }
+            if (!string.IsNullOrWhiteSpace(quest.description)) tip = quest.description;
+        }
+        else if (journal.Quests.Count > 0)
+        {
+            objective = "Todas as missões concluídas";
+        }
+
+        // SetObjective() manual tem prioridade
+        if (objectiveText != null) objectiveText.text = currentObjective ?? objective;
+        if (tipText != null) tipText.text = currentTip ?? tip;
     }
 
     /// <summary>Troca o fundo original por um que cobre a altura toda.</summary>

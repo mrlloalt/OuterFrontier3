@@ -10,6 +10,9 @@ public class Flashlight : MonoBehaviour
     [Tooltip("Se true, gasta menos bateria (6.67/min em vez de 10/min)")]
     public bool hasUpgrade = false;
 
+    // NOVO: Impede de ligar a lanterna na introdução
+    public static bool CanUse { get; set; } = true;
+
     [Header("Taxas (Por Minuto)")]
     public float drainRateNormal = 10f;
     public float drainRateUpgraded = 6.67f;
@@ -73,7 +76,6 @@ public class Flashlight : MonoBehaviour
 
         if (!IsOn) return;
 
-        // Drena a bateria baseada no upgrade
         float currentDrain = hasUpgrade ? drainRateUpgraded : drainRateNormal;
         currentBattery -= (currentDrain / 60f) * Time.deltaTime;
 
@@ -107,10 +109,12 @@ public class Flashlight : MonoBehaviour
 
     public void Toggle()
     {
+        if (!CanUse) return; // NOVO: Checa se pode ligar
+
         if (IsOn) ForceOff();
         else
         {
-            if (currentBattery <= 0f) return; // Sem bateria
+            if (currentBattery <= 0f) return;
             IsOn = true;
             spotLight.enabled = true;
             spotLight.intensity = baseIntensity;
@@ -123,7 +127,6 @@ public class Flashlight : MonoBehaviour
         if (spotLight != null) spotLight.enabled = false;
     }
 
-    // Usa a "Substância Luminosa" (recupera 100 pontos por padrão)
     public void Recharge(float amount)
     {
         currentBattery = Mathf.Clamp(currentBattery + amount, 0f, maxBattery);

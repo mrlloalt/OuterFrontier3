@@ -855,11 +855,16 @@ MonoBehaviour:
   walkSpeed: 1000
   runSpeed: 2500
   rotationSpeed: 10
-  jumpForce: 6
+  extraGravity: 2000
   groundLayer:
     serializedVersion: 2
     m_Bits: 8
   groundCheckDistance: 0.2
+  groundCheckRadius: 0.3
+  obstacleLayer:
+    serializedVersion: 2
+    m_Bits: 0
+  wallCheckDistance: 2
   cameraTransform: {fileID: 330585546}
   hunger: {fileID: 290647572}
   animator: {fileID: 584376326}
@@ -948,6 +953,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::InteractionUI
   promptObject: {fileID: 0}
   promptText: {fileID: 0}
+  actionText: {fileID: 0}
+  cooldownFill: {fileID: 0}
   offset: {x: 0, y: 2, z: 0}
   bobSpeed: 3
   bobAmount: 10
@@ -1029,6 +1036,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48d778e5031945342a99f4adc4e106fc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInventory
+  defaultDropPrefab: {fileID: 0}
+  defaultDropScale: 85
+  itemDropPrefabs: []
+  dropTriggerRadius: 150
+  dropGroundLayer:
+    serializedVersion: 2
+    m_Bits: 0
+  dropForwardDistance: 100
+  dropRayHeight: 300
+  dropJumpHeight: 60
+  dropJumpDuration: 0.4
+  dropPickupDelay: 0.5
+  dropFloatHeight: 25
+  dropFloatAmplitude: 10
+  dropFloatSpeed: 2.5
+  dropSpinSpeed: 60
   defaultEquipmentStackLimit: 99
   equipmentStackLimits: []
 --- !u!114 &290647572
@@ -1095,6 +1118,7 @@ MonoBehaviour:
   selectedScale: 1.15
   scaleLerpSpeed: 12
   medicalKitHealAmount: 50
+  dropCooldown: 0.3
   slotRects:
   - {fileID: 623412568}
   - {fileID: 146019394}
@@ -1364,7 +1388,7 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
-  menuLeftX: -313
+  saveGap: 10
   duration: 0.35
   saveSlideDistance: 60
   onSlotChosen:
@@ -1884,6 +1908,8 @@ MonoBehaviour:
   target: {fileID: 290647562}
   offset: {x: 6171, y: 5000, z: -4920}
   smoothSpeed: 3
+  lookAtTarget: 1
+  isometricRotation: {x: 30, y: -45, z: 0}
 --- !u!1 &369410166
 GameObject:
   m_ObjectHideFlags: 0
@@ -2662,6 +2688,10 @@ MonoBehaviour:
   selectedScale: 1.1
   selectedYOffset: 10
   animationSpeed: 15
+  clickScale: 0.85
+  clickColor: {r: 0.7, g: 0.7, b: 0.7, a: 1}
+  clickDownDuration: 0.05
+  clickUpDuration: 0.15
   keepHighlightWhileInside: {fileID: 436698036}
 --- !u!1 &470068989
 GameObject:
@@ -3752,6 +3782,103 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 725396494}
   m_CullTransparentMesh: 1
+--- !u!1001 &772458169
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218820969276030164, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8731547408666352996, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
+      propertyPath: m_Name
+      value: QuestHUD
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 7252869daea47ad438032c8e2af6fe30, type: 3}
 --- !u!1 &789656972
 GameObject:
   m_ObjectHideFlags: 0
@@ -4376,6 +4503,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SceneTransition
   sceneToLoad: InHouse
   spawnPointName: SpawnPoint
+  actionName: Entrar
   promptAnchor: {fileID: 1916150256}
 --- !u!1 &896789897
 GameObject:
@@ -6132,6 +6260,10 @@ MonoBehaviour:
   selectedScale: 1.1
   selectedYOffset: 10
   animationSpeed: 15
+  clickScale: 0.85
+  clickColor: {r: 0.7, g: 0.7, b: 0.7, a: 1}
+  clickDownDuration: 0.05
+  clickUpDuration: 0.15
   keepHighlightWhileInside: {fileID: 1338140374}
 --- !u!1 &1363440527
 GameObject:
@@ -7168,6 +7300,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::InteractionUI
   promptObject: {fileID: 2002305138}
   promptText: {fileID: 396699253}
+  actionText: {fileID: 0}
+  cooldownFill: {fileID: 0}
   offset: {x: 0, y: 800, z: 0}
   bobSpeed: 3
   bobAmount: 10
@@ -8125,6 +8259,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HidingSpot
   hideSpot: {fileID: 1815010630}
   bossSpawnPoint: {fileID: 126966561}
+  exitCooldown: 2
+  enterCooldown: 2
 --- !u!65 &1815010635
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -8650,11 +8786,11 @@ MonoBehaviour:
   duration: 0
   startScale: 8
   endScale: 3
+  hidingScale: 3
+  visualChangeSpeed: 2
   pulseBPM: 80
   pulseScaleAmount: 0.05
   pulseAlphaAmount: 0.15
-  retractDuration: 0.5
-  returnDuration: 0.4
   alertRoot: {fileID: 1278971370}
   alertWorldOffset: {x: 0, y: 2.5, z: 0}
   alertBobAmount: 0.15
@@ -9649,3 +9785,4 @@ SceneRoots:
   - {fileID: 5269967115871627104}
   - {fileID: 1403947546}
   - {fileID: 1815010629}
+  - {fileID: 772458169}
