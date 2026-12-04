@@ -7,11 +7,12 @@ public class StoryIntroManager : MonoBehaviour
 {
     public static StoryIntroManager Instance;
     public static bool CabinExited { get; private set; }
+    private static bool introFinishedForSession;
 
     [Header("Referência")]
     public SimpleDialogueUI dialogueUI;
 
-    public bool IntroFinished { get; private set; }
+    public bool IntroFinished => introFinishedForSession;
     private bool isPlayingSequence;
     private bool isTransitioning;
     private bool isRepeatWarning;
@@ -39,6 +40,7 @@ public class StoryIntroManager : MonoBehaviour
     {
         Instance = null;
         CabinExited = false;
+        introFinishedForSession = false;
     }
 
     private void Awake()
@@ -46,13 +48,28 @@ public class StoryIntroManager : MonoBehaviour
         Instance = this;
     }
 
+    public static void ResetForNewGame()
+    {
+        CabinExited = false;
+        introFinishedForSession = false;
+        WalkieTalkieUI.CanUseWalkieTalkie = false;
+    }
+
     private void Start()
     {
-        WalkieTalkieUI.CanUseWalkieTalkie = false;
-
-        // Na cabana, o jogador pode andar, mas ainda não pode correr,
-        // usar a lanterna ou abrir o inventário.
         PlayerMovement.SetControlsLocked(false);
+
+        if (IntroFinished)
+        {
+            // Ao voltar à cabana em uma sessão já iniciada, preserva os controles normais.
+            PlayerMovement.CanRun = true;
+            Flashlight.CanUse = true;
+            InventoryUI.CanOpen = true;
+            return;
+        }
+
+        WalkieTalkieUI.CanUseWalkieTalkie = false;
+        // Na primeira visita à cabana, a introdução libera esses recursos depois.
         PlayerMovement.CanRun = false;
         Flashlight.CanUse = false;
         InventoryUI.CanOpen = false;
@@ -149,7 +166,7 @@ public class StoryIntroManager : MonoBehaviour
         dialogueUI.Hide();
 
         QuestManager.ReportEvent("talk:adulto");
-        IntroFinished = true;
+        introFinishedForSession = true;
         isPlayingSequence = false;
         isTransitioning = false;
         LockPlayer(false);
