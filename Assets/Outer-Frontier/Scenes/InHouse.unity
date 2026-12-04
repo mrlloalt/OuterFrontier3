@@ -1848,7 +1848,7 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 204395703}
+    m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 979325601371995164, guid: 58ee6f58d45add84d9e8725d6de92f3d, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -3117,7 +3117,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 204395703}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &929578928
 MonoBehaviour:
