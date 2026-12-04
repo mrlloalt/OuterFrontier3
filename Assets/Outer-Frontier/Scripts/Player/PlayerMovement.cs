@@ -8,23 +8,23 @@ public class PlayerMovement : MonoBehaviour
     public float runSpeed = 2000f;
     public float rotationSpeed = 15f;
 
-    [Header("Física e Gravidade")]
+    [Header("FÃ­sica e Gravidade")]
     public float extraGravity = 2000f;
     public LayerMask groundLayer;
     public float groundCheckDistance = 0.2f;
     public float groundCheckRadius = 0.3f;
 
-    [Header("Colisão com Obstáculos")]
+    [Header("ColisÃ£o com ObstÃ¡culos")]
     public LayerMask obstacleLayer;
     public float wallCheckDistance = 2f;
 
-    [Header("Câmera")]
+    [Header("CÃ¢mera")]
     public Transform cameraTransform;
 
     [Header("Fome")]
     public PlayerHunger hunger;
 
-    [Header("Animação")]
+    [Header("AnimaÃ§Ã£o")]
     public Animator animator;
 
     [Header("Estamina")]
@@ -35,13 +35,31 @@ public class PlayerMovement : MonoBehaviour
     public float regenDelay = 1.5f;
     [Range(0f, 1f)] public float minStaminaToRunPercent = 0.5f;
 
-    [Header("Configuração")]
+    [Header("ConfiguraÃ§Ã£o")]
     public string safeSceneName = "InHouse";
 
     public bool IsExhausted { get; private set; } = false;
 
-    // NOVO: O HUD e a Introdução usam isso para bloquear a corrida
+    // NOVO: O HUD e a IntroduÃ§Ã£o usam isso para bloquear a corrida
     public static bool CanRun { get; set; } = true;
+    public static bool ControlsLocked { get; private set; }
+
+    private static PlayerMovement activePlayer;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetControlState()
+    {
+        CanRun = true;
+        ControlsLocked = false;
+        activePlayer = null;
+    }
+
+    public static void SetControlsLocked(bool locked)
+    {
+        ControlsLocked = locked;
+        if (locked && activePlayer != null)
+            activePlayer.StopMovement();
+    }
 
     public bool IsMoving => moveDirection.magnitude >= 0.1f;
 
@@ -53,6 +71,16 @@ public class PlayerMovement : MonoBehaviour
     private bool isRunning;
     private float currentSpeed;
     private bool isHittingWall;
+
+    void Awake()
+    {
+        activePlayer = this;
+    }
+
+    void OnDestroy()
+    {
+        if (activePlayer == this) activePlayer = null;
+    }
 
     void Start()
     {
@@ -83,6 +111,12 @@ public class PlayerMovement : MonoBehaviour
 
     void Update()
     {
+        if (ControlsLocked)
+        {
+            StopMovement();
+            return;
+        }
+
         if (InventoryUI.IsOpen || CraftingNpc.IsMenuOpen || PauseManager.IsPaused || HidingSpot.PlayerIsHiding)
         {
             moveDirection = Vector3.zero; isRunning = false; currentSpeed = 0f;
@@ -109,7 +143,7 @@ public class PlayerMovement : MonoBehaviour
         if (KeyBindings.GetHeld(GameAction.MoveRight)) horizontal += 1f;
         if (KeyBindings.GetHeld(GameAction.MoveLeft)) horizontal -= 1f;
 
-        // MUDANÇA AQUI: Adicionado o "&& CanRun"
+        // MUDANÃ‡A AQUI: Adicionado o "&& CanRun"
         bool wantsToRun = KeyBindings.GetHeld(GameAction.Run) && !IsExhausted && CanRun;
 
         Vector3 inputDir = new Vector3(horizontal, 0f, vertical).normalized;
@@ -161,6 +195,11 @@ public class PlayerMovement : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (ControlsLocked)
+        {
+            StopMovement();
+            return;
+        }
         if (HidingSpot.PlayerIsHiding) return;
         rb.AddForce(Vector3.down * extraGravity, ForceMode.Acceleration);
         MoveCharacter();
