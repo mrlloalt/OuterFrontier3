@@ -1,19 +1,23 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class StoryIntroManager : MonoBehaviour
 {
     public static StoryIntroManager Instance;
+    public static bool CabinExited { get; private set; }
 
     [Header("Referência")]
     public SimpleDialogueUI dialogueUI;
 
-    public bool IntroFinished { get; private set; } = false;
-    private bool isPlayingSequence = false;
-    private int currentLineIndex = 0;
+    public bool IntroFinished { get; private set; }
+    private bool isPlayingSequence;
+    private bool isTransitioning;
+    private bool isRepeatWarning;
+    private int currentLineIndex;
 
-    private List<string> pdfLines = new List<string>()
+    private readonly List<string> pdfLines = new List<string>
     {
         "Por anos, seus pais e todos nós lutamos para manter a colônia de pé neste lugar hostil.",
         "Mas aquela criatura foi tirando tudo de nós, um por um, até não restar mais nada.",
@@ -30,38 +34,67 @@ public class StoryIntroManager : MonoBehaviour
         "E não desligue o seu walkie-talkie por um segundo sequer. Se ouvir qualquer barulho estranho ou sentir medo, me chame na hora, está bem?"
     };
 
-    void Awake()
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStoryState()
+    {
+        Instance = null;
+        CabinExited = false;
+    }
+
+    private void Awake()
     {
         Instance = this;
     }
 
-    void Start()
+    private void Start()
     {
+        WalkieTalkieUI.CanUseWalkieTalkie = false;
         LockPlayer(true);
     }
 
-    void Update()
+    private void Update()
     {
-        if (!isPlayingSequence) return;
+        if (!isPlayingSequence || isTransitioning || dialogueUI == null) return;
 
         if (Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0))
         {
-            if (dialogueUI.TryAdvance())
-            {
+            if (!dialogueUI.TryAdvance()) return;
+
+            if (isRepeatWarning)
+                StartCoroutine(FinishRepeatWarning());
+            else
                 NextLine();
-            }
         }
     }
 
     public void StartIntro()
     {
-        if (isPlayingSequence || IntroFinished) return;
+        if (isPlayingSequence || IntroFinished || dialogueUI == null) return;
 
         isPlayingSequence = true;
+        isRepeatWarning = false;
+        isTransitioning = false;
+        LockPlayer(true);
         dialogueUI.Show();
-
         dialogueUI.SetText("Ah, você acordou. Eu estava montando isso pra você.");
         currentLineIndex = -1;
+    }
+
+    public void ShowRepeatWarning()
+    {
+        if (!IntroFinished || CabinExited || isPlayingSequence || dialogueUI == null) return;
+
+        isPlayingSequence = true;
+        isRepeatWarning = true;
+        isTransitioning = false;
+        LockPlayer(true);
+        dialogueUI.Show();
+        dialogueUI.SetText("Tenha cuidado, por favor...");
+    }
+
+    public static void MarkCabinExited()
+    {
+        CabinExited = true;
     }
 
     private void NextLine()
@@ -76,54 +109,73 @@ public class StoryIntroManager : MonoBehaviour
         {
             dialogueUI.SetText(pdfLines[currentLineIndex]);
             currentLineIndex++;
+            return;
         }
-        else
-        {
-            StartCoroutine(FinishIntroSequence());
-        }
+
+        StartCoroutine(FinishIntroSequence());
     }
 
-    IEnumerator GiveFlashlightSequence()
+    private IEnumerator GiveFlashlightSequence()
     {
-        // A tela escurece, mas o HUD continua bloqueado
+        isTransitioning = true;
         dialogueUI.FadeOut();
-        yield return new WaitForSecondsRealtime(0.6f);
+        yield return new WaitForSecondsRealtime(dialogueUI.fadeDuration);
 
-        // Mostra a notificação isolada no centro
         GameplayHUD hud = FindAnyObjectByType<GameplayHUD>();
         if (hud != null)
             hud.ShowCenterNotification("Você recebeu uma lanterna");
 
-        // Espera os 3 segundos da notificação
         yield return new WaitForSecondsRealtime(3f);
 
-        // Volta a tela do diálogo
         dialogueUI.FadeIn();
-        yield return new WaitForSecondsRealtime(0.6f);
+        yield return new WaitForSecondsRealtime(dialogueUI.fadeDuration);
 
         currentLineIndex = 0;
+        isTransitioning = false;
         NextLine();
     }
 
-    IEnumerator FinishIntroSequence()
+    private IEnumerator FinishIntroSequence()
     {
+        isTransitioning = true;
         dialogueUI.FadeOut();
-        yield return new WaitForSecondsRealtime(0.6f);
-
-        dialogueUI.Hide(); // <-- Libera o HUD AQUI
-        yield return new WaitForSecondsRealtime(3f); // Dá um tempinho pro HUD aparecer com fade
-
-        IntroFinished = true;
-        isPlayingSequence = false;
-        LockPlayer(false);
+        yield return new WaitForSecondsRealtime(dialogueUI.fadeDuration);
+        dialogueUI.Hide();
 
         QuestManager.ReportEvent("talk:adulto");
+        IntroFinished = true;
+        isPlayingSequence = false;
+        isTransitioning = false;
+        LockPlayer(false);
+    }
+
+    private IEnumerator FinishRepeatWarning()
+    {
+        isTransitioning = true;
+        dialogueUI.FadeOut();
+        yield return new WaitForSecondsRealtime(dialogueUI.fadeDuration);
+        dialogueUI.Hide();
+
+        isPlayingSequence = false;
+        isRepeatWarning = false;
+        isTransitioning = false;
+        LockPlayer(false);
     }
 
     private void LockPlayer(bool locked)
     {
+        PlayerMovement.SetControlsLocked(locked);
         PlayerMovement.CanRun = !locked;
         Flashlight.CanUse = !locked;
         InventoryUI.CanOpen = !locked;
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
+            LockPlayer(false);
+        }
     }
 }
