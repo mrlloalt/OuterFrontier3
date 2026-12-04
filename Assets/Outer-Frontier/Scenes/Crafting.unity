@@ -163,7 +163,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c44869eb2dea4245a1348c255fe34145, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CraftingSceneView
-  interfacePrefab: {fileID: 1000}
+  interfacePrefab: {fileID: 0}
   adultPortrait: {fileID: 2800000, guid: 3e661a98b78e438ea6de5fc42e7d80dc, type: 3}
   portraitScale: 0.73
   portraitPosition: {x: 22, y: 48}
