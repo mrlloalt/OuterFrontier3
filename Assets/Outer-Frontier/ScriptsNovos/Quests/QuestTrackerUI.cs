@@ -107,6 +107,7 @@ public sealed class QuestTrackerUI : MonoBehaviour
     {
         if (canvasGroup == null) return;
         bool hidden = SceneManager.GetActiveScene().name == SaveManager.MenuSceneName || GameOverManager.IsGameOver;
+        hidden |= SceneManager.GetActiveScene().name == "InHouse" && !StoryIntroManager.CabinExited;
         if (hideInMenus) hidden |= PauseManager.IsPaused || InventoryUI.IsOpen || WalkieTalkieUI.IsOpen || CraftingNpc.IsMenuOpen || StorageChest.IsChestOpen;
         if (!hidden && !KeyBindings.IsRebinding && KeyBindings.GetDown(GameAction.QuestJournal)) ToggleCollapsed();
         if (hideDuringFade && FadeManager.Instance != null && FadeManager.Instance.fadeImage != null)
