@@ -4924,7 +4924,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   walkSpeed: 1000
-  runSpeed: 3000
+  runSpeed: 4500
   rotationSpeed: 10
   extraGravity: 50
   groundLayer:
@@ -4941,8 +4941,8 @@ MonoBehaviour:
   animator: {fileID: 0}
   maxStamina: 100
   currentStamina: 0
-  staminaDrainRate: 4.5
-  staminaRegenRate: 6
+  staminaDrainRate: 2
+  staminaRegenRate: 10
   regenDelay: 1.5
   minStaminaToRunPercent: 0.5
   safeSceneName: InHouse

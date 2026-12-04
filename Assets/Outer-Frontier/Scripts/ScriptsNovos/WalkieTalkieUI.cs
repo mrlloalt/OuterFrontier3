@@ -105,7 +105,7 @@ public class WalkieTalkieUI : MonoBehaviour
         }
 
         // O layout original é pensado para ocupar quase toda a tela; o rádio usa uma versão menor.
-        sceneView.SetInterfaceScale(0.78f);
+        sceneView.SetInterfaceScale(1f);
 
         // CraftingSceneView cria o Canvas inativo; só ativar os painéis não o torna visível.
         uiInstance.SetActive(true);
