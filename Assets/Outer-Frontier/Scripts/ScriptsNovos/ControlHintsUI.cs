@@ -50,6 +50,8 @@ public class ControlHintsUI : MonoBehaviour
     private readonly Sprite[] mouseSprites = new Sprite[3];
     private ItemType? lastItem;
     private bool dirty = true;
+    private bool lastFlashlightOnlyMode;
+    private bool hasAppliedHintMode;
 
     void Awake()
     {
@@ -80,7 +82,9 @@ public class ControlHintsUI : MonoBehaviour
 
     void LateUpdate()
     {
-        bool show = StoryIntroManager.CabinExited
+        bool introFinished = StoryIntroManager.HasFinishedIntro;
+        bool flashlightOnly = introFinished && !StoryIntroManager.CabinExited;
+        bool show = introFinished
                     && SceneManager.GetActiveScene().name != menuSceneName
                     && !GameOverManager.IsGameOver && !PauseManager.IsPaused
                     && !InventoryUI.IsOpen && !WalkieTalkieUI.IsOpen && !CraftingNpc.IsMenuOpen && !StorageChest.IsChestOpen;
@@ -89,7 +93,8 @@ public class ControlHintsUI : MonoBehaviour
         if (!show) return;
 
         ItemType? item = hotbar != null ? hotbar.SelectedItem : null;
-        if (dirty || item != lastItem) Refresh(item);
+        if (dirty || item != lastItem || !hasAppliedHintMode || flashlightOnly != lastFlashlightOnlyMode)
+            Refresh(item, flashlightOnly);
     }
 
     void Build()
@@ -144,9 +149,11 @@ public class ControlHintsUI : MonoBehaviour
         hints.Add(hint);
     }
 
-    void Refresh(ItemType? item)
+    void Refresh(ItemType? item, bool flashlightOnly)
     {
         lastItem = item;
+        lastFlashlightOnlyMode = flashlightOnly;
+        hasAppliedHintMode = true;
         dirty = false;
 
         float rowHeight = iconSize * 1.15f;
@@ -155,7 +162,7 @@ public class ControlHintsUI : MonoBehaviour
         // Coloca as dicas visíveis lado a lado
         foreach (Hint hint in hints)
         {
-            hint.visible = IsVisible(hint.action, item);
+            hint.visible = IsVisible(hint.action, item, flashlightOnly);
             hint.row.gameObject.SetActive(hint.visible);
             if (!hint.visible) continue;
 
@@ -199,8 +206,10 @@ public class ControlHintsUI : MonoBehaviour
         panel.localScale = Vector3.one * hintsScale;
     }
 
-    bool IsVisible(GameAction action, ItemType? item)
+    bool IsVisible(GameAction action, ItemType? item, bool flashlightOnly)
     {
+        if (flashlightOnly) return action == GameAction.Flashlight;
+
         switch (action)
         {
             case GameAction.HotbarUse:
