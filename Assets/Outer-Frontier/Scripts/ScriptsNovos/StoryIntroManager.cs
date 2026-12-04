@@ -49,7 +49,13 @@ public class StoryIntroManager : MonoBehaviour
     private void Start()
     {
         WalkieTalkieUI.CanUseWalkieTalkie = false;
-        LockPlayer(true);
+
+        // Na cabana, o jogador pode andar, mas ainda não pode correr,
+        // usar a lanterna ou abrir o inventário.
+        PlayerMovement.SetControlsLocked(false);
+        PlayerMovement.CanRun = false;
+        Flashlight.CanUse = false;
+        InventoryUI.CanOpen = false;
     }
 
     private void Update()
