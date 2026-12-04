@@ -8,12 +8,16 @@ public class PauseManager : MonoBehaviour
     public string menuSceneName = "MainMenu";
 
     private bool isPaused = false;
+    private CursorLockMode previousCursorLockState;
+    private bool previousCursorVisible;
     public static bool IsPaused { get; private set; } = false;
 
     void Start()
     {
         pausePanel.SetActive(false);
         Time.timeScale = 1f;
+        Cursor.lockState = previousCursorLockState;
+        Cursor.visible = previousCursorVisible;
     }
 
     void Update()
@@ -46,6 +50,11 @@ public class PauseManager : MonoBehaviour
     {
         isPaused = true;
         IsPaused = true;
+        previousCursorLockState = Cursor.lockState;
+        previousCursorVisible = Cursor.visible;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
         pausePanel.SetActive(true);
         pausePanel.transform.SetAsLastSibling();
 
@@ -53,7 +62,8 @@ public class PauseManager : MonoBehaviour
         Canvas pauseCanvas = pausePanel.GetComponent<Canvas>();
         if (pauseCanvas == null) pauseCanvas = pausePanel.AddComponent<Canvas>();
         pauseCanvas.overrideSorting = true;
-        pauseCanvas.sortingOrder = 100;
+        // O diálogo automático usa sortingOrder 150; o pause precisa ficar acima dele.
+        pauseCanvas.sortingOrder = 500;
         if (pausePanel.GetComponent<GraphicRaycaster>() == null)
             pausePanel.AddComponent<GraphicRaycaster>();
 
