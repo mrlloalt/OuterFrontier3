@@ -229,17 +229,53 @@ public class GameplayHUD : MonoBehaviour
         UpdateItemNameFade();
     }
 
-    // Reaproveita a posição configurada para o nome do item, logo acima da hotbar.
+    // Canvas independente: a notificação continua visível mesmo enquanto o HUD normal está bloqueado.
     public void ShowCenterNotification(string text)
     {
-        if (activeItemNameText == null)
+        if (centerNotificationText == null)
         {
-            Debug.LogWarning("[GameplayHUD] activeItemNameText não está configurado; notificação ignorada.", this);
-            return;
+            GameObject go = new GameObject("FlashlightNotification",
+                typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler),
+                typeof(TextMeshProUGUI), typeof(CanvasGroup));
+            go.layer = LayerMask.NameToLayer("UI");
+
+            Canvas notificationCanvas = go.GetComponent<Canvas>();
+            notificationCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            notificationCanvas.sortingOrder = 300;
+
+            CanvasScaler scaler = go.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.pivot = new Vector2(0.5f, 0f);
+            // Hotbar ocupa aproximadamente os 245 px inferiores na resolução de referência.
+            // A notificação fica logo acima dela, sem cobrir os slots.
+            rect.anchoredPosition = new Vector2(0f, 255f);
+            rect.sizeDelta = new Vector2(1400f, 100f);
+
+            centerNotificationText = go.GetComponent<TextMeshProUGUI>();
+            centerNotificationText.font = activeItemNameText != null && activeItemNameText.font != null
+                ? activeItemNameText.font
+                : TMP_Settings.defaultFontAsset;
+            centerNotificationText.fontSize = 48f;
+            centerNotificationText.fontStyle = FontStyles.Bold;
+            centerNotificationText.color = Color.white;
+            centerNotificationText.alignment = TextAlignmentOptions.Center;
+            centerNotificationText.textWrappingMode = TextWrappingModes.NoWrap;
+            centerNotificationText.raycastTarget = false;
+
+            centerNotificationGroup = go.GetComponent<CanvasGroup>();
+            centerNotificationGroup.blocksRaycasts = false;
+            centerNotificationGroup.interactable = false;
+            centerNotificationGroup.alpha = 0f;
         }
 
-        ShowItemName(text);
-        nameTimer = 3f;
+        centerNotificationText.text = text;
+        centerNotificationTimer = 3f;
+        centerNotificationGroup.alpha = 1f;
     }
 
     void UpdateCenterNotification()
