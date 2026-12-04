@@ -349,8 +349,9 @@ public sealed class CraftingNpc : MonoBehaviour, IInteractable
         playerNearby = false;
         if (InteractionUI.Instance != null)
             InteractionUI.Instance.RemoveNearby(this);
-        if (IsMenuOpen && activeNpc == this)
-            CloseMenu();
+
+        // Sair do raio de interação não deve fechar uma sessão de crafting já aberta.
+        // O movimento fica suspenso enquanto o menu está ativo; o fechamento é feito pela UI.
     }
 
     private void OnDestroy()
