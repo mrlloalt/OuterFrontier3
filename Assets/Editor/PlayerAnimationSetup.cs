@@ -24,35 +24,67 @@ public static class PlayerAnimationSetup
         "Assets/Outer-Frontier/Scenes/SampleScene.unity"
     };
 
+    private const string AutoApplyVersion = "2026-12-08-player-animation-rebuild-01";
+    private const string AutoApplyPreferenceKey = "OuterFrontier.PlayerAnimationSetup.Version";
+
+    // O código que gera o AnimatorController não altera o .controller automaticamente.
+    // Regera o controlador e reaplica a configuração uma vez após a recompilação no Unity.
+    static PlayerAnimationSetup()
+    {
+        EditorApplication.delayCall += AutoApplyIfNeeded;
+    }
+
+    private static void AutoApplyIfNeeded()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+        if (EditorPrefs.GetString(AutoApplyPreferenceKey, string.Empty) == AutoApplyVersion) return;
+
+        if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+        {
+            EditorApplication.delayCall += AutoApplyIfNeeded;
+            return;
+        }
+
+        Debug.LogWarning("[PlayerAnimationSetup] Atualização das animações pendente. O Unity vai regenerar o controlador e aplicar a configuração às cenas jogáveis.");
+        ApplyToFourScenes();
+    }
+
     [MenuItem("Tools/Outer Frontier/Apply Player Animations to 4 Scenes")]
     public static void ApplyToFourScenes()
     {
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWants())
             return;
 
-        ConfigureAnimationImports();
-        AnimatorController controller = CreateController();
-        GameObject idleModel = AssetDatabase.LoadAssetAtPath<GameObject>(IdleModelPath);
-        GameObject lanternModel = AssetDatabase.LoadAssetAtPath<GameObject>(LanternModelPath);
-        Avatar idleAvatar = AssetDatabase.LoadAllAssetsAtPath(IdleModelPath).OfType<Avatar>().FirstOrDefault(a => a.isValid && a.isHuman);
-
-        if (idleModel == null || lanternModel == null || idleAvatar == null)
-            throw new InvalidOperationException("Não consegui carregar o modelo, avatar humanoide ou modelo da lanterna.");
-
-        string currentPath = SceneManager.GetActiveScene().path;
-        foreach (string scenePath in ScenePaths)
+        SceneSetup[] previousSetup = EditorSceneManager.GetSceneManagerSetup();
+        try
         {
-            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
-            ConfigureScene(scene, idleModel, lanternModel, idleAvatar, controller);
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
-            Debug.Log("[PlayerAnimationSetup] Configuradas animações do Player em " + scene.name);
-        }
+            ConfigureAnimationImports();
+            AnimatorController controller = CreateController();
+            GameObject idleModel = AssetDatabase.LoadAssetAtPath<GameObject>(IdleModelPath);
+            GameObject lanternModel = AssetDatabase.LoadAssetAtPath<GameObject>(LanternModelPath);
+            Avatar idleAvatar = AssetDatabase.LoadAllAssetsAtPath(IdleModelPath).OfType<Avatar>().FirstOrDefault(a => a.isValid && a.isHuman);
 
-        if (!string.IsNullOrEmpty(currentPath))
-            EditorSceneManager.OpenScene(currentPath, OpenSceneMode.Single);
-        AssetDatabase.SaveAssets();
-        Debug.Log("[PlayerAnimationSetup] Controller: " + ControllerPath);
+            if (idleModel == null || lanternModel == null || idleAvatar == null)
+                throw new InvalidOperationException("Não consegui carregar o modelo, avatar humanoide ou modelo da lanterna.");
+
+            foreach (string scenePath in ScenePaths)
+            {
+                Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+                ConfigureScene(scene, idleModel, lanternModel, idleAvatar, controller);
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                Debug.Log("[PlayerAnimationSetup] Configuradas animações do Player em " + scene.name);
+            }
+
+            AssetDatabase.SaveAssets();
+            EditorPrefs.SetString(AutoApplyPreferenceKey, AutoApplyVersion);
+            Debug.Log("[PlayerAnimationSetup] Controlador atualizado e aplicado às quatro cenas jogáveis: " + ControllerPath);
+        }
+        finally
+        {
+            if (previousSetup != null && previousSetup.Length > 0)
+                EditorSceneManager.RestoreSceneManagerSetup(previousSetup);
+        }
     }
 
     private static void ConfigureAnimationImports()
@@ -318,6 +350,8 @@ public static class PlayerAnimationSetup
         animator.runtimeAnimatorController = controller;
         animator.applyRootMotion = false;
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        // Persiste explicitamente o override do Animator dentro do prefab FBX.
+        PrefabUtility.RecordPrefabInstancePropertyModifications(animator);
         movement.animator = animator;
 
         if (oldVisual != null && oldVisual.gameObject != animatedVisual)
