@@ -25,7 +25,7 @@ public static class PlayerAnimationSetup
         "Assets/Outer-Frontier/Scenes/SampleScene.unity"
     };
 
-    private const string AutoApplyVersion = "2026-12-08-player-animation-rebuild-01";
+    private const string AutoApplyVersion = "2026-12-08-player-animation-rebuild-02";
     private const string AutoApplyPreferenceKey = "OuterFrontier.PlayerAnimationSetup.Version";
 
     // O código que gera o AnimatorController não altera o .controller automaticamente.
@@ -59,11 +59,10 @@ public static class PlayerAnimationSetup
         SceneSetup[] previousSetup = EditorSceneManager.GetSceneManagerSetup();
         try
         {
-            ConfigureAnimationImports();
+            Avatar idleAvatar = ConfigureAnimationImports();
             AnimatorController controller = CreateController();
             GameObject idleModel = AssetDatabase.LoadAssetAtPath<GameObject>(IdleModelPath);
             GameObject lanternModel = AssetDatabase.LoadAssetAtPath<GameObject>(LanternModelPath);
-            Avatar idleAvatar = AssetDatabase.LoadAllAssetsAtPath(IdleModelPath).OfType<Avatar>().FirstOrDefault(a => a.isValid && a.isHuman);
 
             if (idleModel == null || lanternModel == null || idleAvatar == null)
                 throw new InvalidOperationException("Não consegui carregar o modelo, avatar humanoide ou modelo da lanterna.");
@@ -88,11 +87,22 @@ public static class PlayerAnimationSetup
         }
     }
 
-    private static void ConfigureAnimationImports()
+    private static Avatar ConfigureAnimationImports()
     {
+        // O modelo parado é a fonte única do Avatar humanoide usado por todas as
+        // animações. Os outros FBX estavam em CopyFromOther sem sourceAvatar.
+        string idlePath = IdleModelPath;
+        ConfigureClipImport(idlePath, true, null, true);
+
+        Avatar sourceAvatar = AssetDatabase.LoadAllAssetsAtPath(idlePath)
+            .OfType<Avatar>()
+            .FirstOrDefault(a => a != null && a.isValid && a.isHuman);
+
+        if (sourceAvatar == null)
+            throw new InvalidOperationException("O modelo base não gerou um Avatar Humanoid válido: " + idlePath);
+
         string[] loopingClips =
         {
-            "sem lanterna - parado.fbx",
             "sem lanterna - corrida lenta.fbx",
             "sem lanterna - corrida rapida.fbx",
             "com lanterna - parado.fbx",
@@ -106,22 +116,40 @@ public static class PlayerAnimationSetup
         };
 
         foreach (string clip in loopingClips)
-            ConfigureClipImport(AnimationFolder + clip, true);
+            ConfigureClipImport(AnimationFolder + clip, true, sourceAvatar, false);
         foreach (string clip in oneShotClips)
-            ConfigureClipImport(AnimationFolder + clip, false);
+            ConfigureClipImport(AnimationFolder + clip, false, sourceAvatar, false);
 
-        AssetDatabase.Refresh();
+        AssetDatabase.SaveAssets();
+        return sourceAvatar;
     }
 
-    private static void ConfigureClipImport(string path, bool loop)
+    private static void ConfigureClipImport(string path, bool loop, Avatar sourceAvatar, bool createAvatar)
     {
         ModelImporter importer = AssetImporter.GetAtPath(path) as ModelImporter;
         if (importer == null)
             throw new InvalidOperationException("FBX de animação não encontrado: " + path);
 
+        importer.importAnimation = true;
+        importer.animationType = ModelImporterAnimationType.Human;
+        if (createAvatar)
+        {
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            importer.sourceAvatar = null;
+        }
+        else
+        {
+            if (sourceAvatar == null || !sourceAvatar.isValid || !sourceAvatar.isHuman)
+                throw new InvalidOperationException("Avatar de origem inválido ao importar: " + path);
+            importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
+            importer.sourceAvatar = sourceAvatar;
+        }
+
         ModelImporterClipAnimation[] clips = importer.clipAnimations;
         if (clips == null || clips.Length == 0)
             clips = importer.defaultClipAnimations;
+        if (clips == null || clips.Length == 0)
+            throw new InvalidOperationException("Nenhum AnimationClip foi encontrado no FBX: " + path);
 
         for (int i = 0; i < clips.Length; i++)
         {
@@ -131,7 +159,6 @@ public static class PlayerAnimationSetup
             clips[i].loopPose = loop;
         }
 
-        importer.importAnimation = true;
         importer.animationCompression = ModelImporterAnimationCompression.Off;
         importer.clipAnimations = clips;
         importer.SaveAndReimport();
@@ -208,8 +235,8 @@ public static class PlayerAnimationSetup
         // Keep the same thresholds used by PlayerMovement: 0 = idle, walkSpeed = walk,
         // runSpeed = run. The tree blends between clips instead of hard-cutting states.
         tree.AddChild(idle, 0f);
-        tree.AddChild(walk, 1000f);
-        tree.AddChild(run, 2000f);
+        tree.AddChild(walk, 0.5f);
+        tree.AddChild(run, 1f);
         AssetDatabase.AddObjectToAsset(tree, controller);
         return tree;
     }
@@ -348,9 +375,12 @@ public static class PlayerAnimationSetup
         if (animator == null) animator = animatedVisual.AddComponent<Animator>();
         if (animator.avatar == null || !animator.avatar.isValid || !animator.avatar.isHuman)
             animator.avatar = idleAvatar;
+        animator.avatar = idleAvatar;
         animator.runtimeAnimatorController = controller;
         animator.applyRootMotion = false;
+        animator.updateMode = AnimatorUpdateMode.Normal;
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        animator.enabled = true;
         // Persiste explicitamente o override do Animator dentro do prefab FBX.
         PrefabUtility.RecordPrefabInstancePropertyModifications(animator);
         movement.animator = animator;
