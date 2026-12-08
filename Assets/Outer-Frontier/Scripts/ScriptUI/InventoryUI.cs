@@ -89,7 +89,7 @@ public sealed class InventoryUI : MonoBehaviour
     {
         if (!CanOpen || PauseManager.IsPaused || CraftingNpc.IsMenuOpen ||
             StorageChest.IsChestOpen || WalkieTalkieUI.IsOpen || QuestJournalOverlay.IsOpen ||
-            !PlayerMovement.ControlsLocked == false && GameOverManager.IsGameOver) return;
+            GameOverManager.IsGameOver) return;
         if (screenRoot == null) return;
 
         isOpen = !isOpen;
