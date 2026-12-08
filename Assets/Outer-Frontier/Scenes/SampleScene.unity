@@ -2978,11 +2978,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
---- !u!1 &185829938 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
-  m_PrefabInstance: {fileID: 185829937}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &185829939 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
@@ -5179,7 +5174,7 @@ MonoBehaviour:
   cameraTransform: {fileID: 330585546}
   hunger: {fileID: 290647572}
   animator: {fileID: 835001645}
-  lanternVisual: {fileID: 185829938}
+  lanternVisual: {fileID: 486764260}
   lanternForwardOffset: 0.02
   lanternRightOffset: 0
   lanternVerticalOffset: 0
@@ -5245,6 +5240,7 @@ Transform:
   - {fileID: 1283757513}
   - {fileID: 1404270197}
   - {fileID: 185829939}
+  - {fileID: 486764261}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &290647564
@@ -5416,6 +5412,8 @@ MonoBehaviour:
   spotAngle: 55
   intensity: 3
   lightColor: {r: 0.67058825, g: 0.90588236, b: 0.9019608, a: 1}
+  lowBatteryWarningSeconds: 5
+  warningBlinkSpeed: 2.5
 --- !u!114 &290647574
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6494,6 +6492,8 @@ MonoBehaviour:
   caveOccludedAlpha: 0.18
   caveFadeSpeed: 4
   playerAimHeight: 1
+  caveDarknessStrength: 0.58
+  caveDarknessFadeSpeed: 2.5
 --- !u!1 &332786252
 GameObject:
   m_ObjectHideFlags: 0
@@ -9892,6 +9892,89 @@ Light:
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5525c5f81dd2c93449ebc952546cadf8, type: 3}
   m_PrefabInstance: {fileID: 982451339}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &486764259
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 290647562}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 32.9994
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 32.9994
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 32.9994
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+      propertyPath: m_Name
+      value: PlayerLanternVisual
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+--- !u!1 &486764260 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+  m_PrefabInstance: {fileID: 486764259}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &486764261 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 9f2dff117ac141b47be6a5806b66b697, type: 3}
+  m_PrefabInstance: {fileID: 486764259}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &495254837
 GameObject:
@@ -17727,6 +17810,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -4604120794826192761, guid: 11241551234278149bdd15ed53662355, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 76fc594d92fc7bc44aac704811c1ccb5, type: 2}
     - target: {fileID: -1812909498023395591, guid: 11241551234278149bdd15ed53662355, type: 3}
       propertyPath: m_LocalRotation.x
       value: 0.016246002
@@ -17735,6 +17822,10 @@ PrefabInstance:
       propertyPath: m_LocalRotation.z
       value: -0.17694344
       objectReference: {fileID: 0}
+    - target: {fileID: 257682520821521101, guid: 11241551234278149bdd15ed53662355, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: fab11b074d83cf843a56d4eac676160d, type: 2}
     - target: {fileID: 919132149155446097, guid: 11241551234278149bdd15ed53662355, type: 3}
       propertyPath: m_Name
       value: PlayerAnimatedVisual
@@ -17751,6 +17842,10 @@ PrefabInstance:
       propertyPath: m_ApplyRootMotion
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7502145791110265203, guid: 11241551234278149bdd15ed53662355, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: f6151a3e395d3f34b8da64bbda1e46d2, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -21980,12 +22075,26 @@ Transform:
   m_GameObject: {fileID: 950999096}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5616, y: 0.00319, z: -18364}
-  m_LocalScale: {x: 10594, y: 10000, z: 10000}
+  m_LocalPosition: {x: -7908, y: 0.00319, z: -16182}
+  m_LocalScale: {x: 14586.878, y: 10000, z: 5262.9}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &950999099
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 950999096}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c9e4d2a6f1b48a8b3d5e0f9c2a7164b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  question: "O caminho \xE0 frente leva \xE0 floresta. Quer ir agora?"
+  forestSceneName: Forest
 --- !u!1 &954747723
 GameObject:
   m_ObjectHideFlags: 0
@@ -51162,19 +51271,3 @@ SceneRoots:
   - {fileID: 1702529619}
   - {fileID: 1955652806}
   - {fileID: 6586097}
-
---- !u!114 &950999099
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 950999096}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7c9e4d2a6f1b48a8b3d5e0f9c2a7164b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  speakerName: ADULTO
-  question: O caminho à frente leva à floresta. Quer ir agora?
-  forestSceneName: Forest
