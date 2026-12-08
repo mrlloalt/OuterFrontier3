@@ -109,7 +109,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         headerToggle.transition = Selectable.Transition.ColorTint;
         headerToggle.onClick.AddListener(ToggleBody);
 
-        headerLabel = CreateText("HeaderText", header, "›   ▤   Missões",
+        headerLabel = CreateText("HeaderText", header, "⌄   ▤   Missões",
             new Vector2(24f, -2f), new Vector2(360f, 62f), 31f, White, FontStyles.Bold);
         headerLabel.alignment = TextAlignmentOptions.MidlineLeft;
 
