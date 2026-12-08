@@ -88,6 +88,7 @@ public class GameplayHUD : MonoBehaviour
     void Awake()
     {
         ForceCanvasScale();
+        AlignStaminaRingToPortrait();
         if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
 
         oxygen.SetPercent(1f);
@@ -104,6 +105,27 @@ public class GameplayHUD : MonoBehaviour
             c.a = 0f;
             activeItemNameText.color = c;
         }
+    }
+
+    void AlignStaminaRingToPortrait()
+    {
+        if (portrait == null || staminaRing == null) return;
+
+        RectTransform portraitHolder = portrait.rectTransform.parent as RectTransform;
+        if (portraitHolder == null) return;
+        RectTransform panel = portraitHolder.parent as RectTransform;
+        RectTransform ring = staminaRing.rectTransform;
+        if (panel == null || ring == null) return;
+
+        Vector3 centerWorld = portraitHolder.TransformPoint(portraitHolder.rect.center);
+        ring.transform.SetParent(panel, false);
+        ring.anchorMin = ring.anchorMax = new Vector2(0.5f, 0.5f);
+        ring.pivot = new Vector2(0.5f, 0.5f);
+        Vector3 centerInPanel = panel.InverseTransformPoint(centerWorld);
+        ring.anchoredPosition = new Vector2(centerInPanel.x - panel.rect.center.x - 18f, centerInPanel.y - panel.rect.center.y + 18f);
+        ring.sizeDelta = portraitHolder.rect.size + new Vector2(35f, 35f);
+        staminaRing.raycastTarget = false;
+        ring.SetSiblingIndex(Mathf.Min(portraitHolder.GetSiblingIndex() + 1, panel.childCount - 1));
     }
 
     void Start()
@@ -152,6 +174,7 @@ public class GameplayHUD : MonoBehaviour
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         ForceCanvasScale();
+        AlignStaminaRingToPortrait();
         UpdateSceneVisibility(scene);
 
         playerOxygen = null;

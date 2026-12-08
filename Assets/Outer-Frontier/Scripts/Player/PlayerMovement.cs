@@ -26,6 +26,11 @@ public class PlayerMovement : MonoBehaviour
 
     [Header("Animação")]
     public Animator animator;
+    public GameObject lanternVisual;
+    [Range(-0.1f, 0.1f)] public float lanternForwardOffset = 0.02f;
+    [Range(-0.1f, 0.1f)] public float lanternRightOffset = 0f;
+    [Range(-0.1f, 0.1f)] public float lanternVerticalOffset = 0f;
+    public Vector3 lanternHandLocalEulerAngles = new Vector3(0f, 90f, 0f);
 
     [Header("Estamina")]
     public float maxStamina = 100f;
@@ -45,6 +50,12 @@ public class PlayerMovement : MonoBehaviour
     public static bool ControlsLocked { get; private set; }
 
     private static PlayerMovement activePlayer;
+    private Flashlight playerFlashlight;
+    private bool isDead;
+    private bool hasSpeedParameter;
+    private bool hasLanternParameter;
+    private bool hasPickupParameter;
+    private bool hasDeathParameter;
     private bool hardLockApplied;
     private bool wasKinematicBeforeLock;
     private bool wasRootMotionBeforeLock;
@@ -114,6 +125,7 @@ public class PlayerMovement : MonoBehaviour
     void Awake()
     {
         activePlayer = this;
+        if (animator == null) animator = GetComponentInChildren<Animator>(true);
     }
 
     void OnDestroy()
@@ -131,6 +143,11 @@ public class PlayerMovement : MonoBehaviour
 
         rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
         currentStamina = maxStamina;
+        if (animator == null) animator = GetComponentInChildren<Animator>(true);
+        playerFlashlight = GetComponent<Flashlight>();
+        CacheAnimatorParameters();
+        AttachLanternVisualToHand();
+        SetLanternState(playerFlashlight != null && playerFlashlight.IsOn, false);
 
         // ForestIntroTrigger can lock controls before this Start method runs.
         // Re-apply the physical lock now that the Rigidbody reference is ready.
@@ -278,7 +295,107 @@ public class PlayerMovement : MonoBehaviour
     {
         if (animator == null) return;
         float animationSpeed = isRunning ? runSpeed : (moveDirection.magnitude >= 0.1f ? walkSpeed : 0f);
-        animator.SetFloat("Speed", animationSpeed);
+        if (hasSpeedParameter) animator.SetFloat("Speed", animationSpeed);
+    }
+
+    void CacheAnimatorParameters()
+    {
+        hasSpeedParameter = HasAnimatorParameter("Speed", AnimatorControllerParameterType.Float);
+        hasLanternParameter = HasAnimatorParameter("LanternOn", AnimatorControllerParameterType.Bool);
+        hasPickupParameter = HasAnimatorParameter("PickupLantern", AnimatorControllerParameterType.Trigger);
+        hasDeathParameter = HasAnimatorParameter("Die", AnimatorControllerParameterType.Trigger);
+    }
+
+    bool HasAnimatorParameter(string parameterName, AnimatorControllerParameterType type)
+    {
+        if (animator == null) return false;
+        foreach (AnimatorControllerParameter parameter in animator.parameters)
+            if (parameter.name == parameterName && parameter.type == type) return true;
+        return false;
+    }
+
+    void AttachLanternVisualToHand()
+    {
+        if (animator == null || lanternVisual == null) return;
+
+        Transform hand = null;
+        if (animator.avatar != null && animator.avatar.isValid && animator.avatar.isHuman)
+            hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+        if (hand == null) hand = FindBoneBySuffix(animator.transform, "RightHand");
+        if (hand == null && animator.avatar != null && animator.avatar.isHuman)
+            hand = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+        if (hand == null) hand = animator.transform;
+
+        if (lanternVisual.transform.parent != hand)
+            lanternVisual.transform.SetParent(hand, true);
+
+        Bounds visualBounds;
+        float visualHeight = TryGetRendererBounds(animator.gameObject, out visualBounds) ? visualBounds.size.y : 1f;
+        Vector3 worldOffset = animator.transform.forward * (visualHeight * lanternForwardOffset)
+            + animator.transform.right * (visualHeight * lanternRightOffset)
+            + animator.transform.up * (visualHeight * lanternVerticalOffset);
+        lanternVisual.transform.position = hand.position + worldOffset;
+        lanternVisual.transform.localRotation = Quaternion.Euler(lanternHandLocalEulerAngles);
+    }
+
+    static Transform FindBoneBySuffix(Transform root, string suffix)
+    {
+        if (root.name.EndsWith(suffix, System.StringComparison.OrdinalIgnoreCase)) return root;
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform found = FindBoneBySuffix(root.GetChild(i), suffix);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    static bool TryGetRendererBounds(GameObject root, out Bounds bounds)
+    {
+        Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
+        bool found = false;
+        bounds = new Bounds(root.transform.position, Vector3.zero);
+        foreach (Renderer renderer in renderers)
+        {
+            if (!renderer.enabled) continue;
+            if (!found) { bounds = renderer.bounds; found = true; }
+            else bounds.Encapsulate(renderer.bounds);
+        }
+        return found;
+    }
+
+    public void SetLanternState(bool isOn, bool playPickupAnimation = true)
+    {
+        if (animator == null) animator = GetComponentInChildren<Animator>(true);
+        if (!hasSpeedParameter && animator != null) CacheAnimatorParameters();
+        if (isOn) AttachLanternVisualToHand();
+
+        if (lanternVisual != null)
+        {
+            bool showLantern = isOn && !isDead;
+            lanternVisual.SetActive(showLantern);
+            foreach (Renderer renderer in lanternVisual.GetComponentsInChildren<Renderer>(true))
+                renderer.enabled = showLantern;
+        }
+        if (animator != null && hasLanternParameter) animator.SetBool("LanternOn", isOn && !isDead);
+        if (isOn && playPickupAnimation && !isDead && !IsMoving && animator != null && hasPickupParameter)
+            animator.SetTrigger("PickupLantern");
+    }
+
+    public void PlayDeathAnimation()
+    {
+        if (isDead) return;
+        isDead = true;
+        StopMovement();
+        Flashlight flashlight = GetComponent<Flashlight>();
+        if (flashlight != null) flashlight.TurnOff();
+        if (animator == null) animator = GetComponentInChildren<Animator>(true);
+        if (animator != null)
+        {
+            if (!hasDeathParameter) CacheAnimatorParameters();
+            if (hasLanternParameter) animator.SetBool("LanternOn", false);
+            if (hasDeathParameter) animator.SetTrigger("Die");
+        }
+        if (lanternVisual != null) lanternVisual.SetActive(false);
     }
 
     void CheckGrounded()

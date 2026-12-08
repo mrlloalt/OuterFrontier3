@@ -20,6 +20,16 @@ public class Water_Settings : MonoBehaviour
             waterMaterial = GetComponent<MeshRenderer>().sharedMaterial;
         }
 
-        waterVolume.SetVector("pos", new Vector4(0, (waterVolume.GetVector("bounds").y / -2) + transform.position.y + (waterMaterial.GetFloat("_Displacement_Amount") / 3), 0, 0));
+        if (waterVolume == null || waterMaterial == null ||
+            !waterVolume.HasProperty("bounds") || !waterVolume.HasProperty("pos"))
+            return;
+
+        float displacementAmount = waterMaterial.HasProperty("_Displacement_Amount")
+            ? waterMaterial.GetFloat("_Displacement_Amount")
+            : 0f;
+
+        float waterHeight = (waterVolume.GetVector("bounds").y / -2)
+            + transform.position.y + (displacementAmount / 3f);
+        waterVolume.SetVector("pos", new Vector4(0f, waterHeight, 0f, 0f));
     }
 }

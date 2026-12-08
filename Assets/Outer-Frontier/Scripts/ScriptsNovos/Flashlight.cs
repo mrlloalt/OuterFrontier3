@@ -13,6 +13,12 @@ public class Flashlight : MonoBehaviour
     // NOVO: Impede de ligar a lanterna na introdução
     public static bool CanUse { get; set; } = true;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetCanUse()
+    {
+        CanUse = true;
+    }
+
     [Header("Taxas (Por Minuto)")]
     public float drainRateNormal = 10f;
     public float drainRateUpgraded = 6.67f;
@@ -68,6 +74,34 @@ public class Flashlight : MonoBehaviour
         spotLight.shadows = LightShadows.Soft;
     }
 
+    void Start()
+    {
+        AttachLightToHand();
+    }
+
+    void LateUpdate()
+    {
+        PlayerMovement movement = GetComponent<PlayerMovement>();
+        if (spotLight != null && movement != null)
+            spotLight.transform.rotation = movement.transform.rotation;
+    }
+
+    void AttachLightToHand()
+    {
+        PlayerMovement movement = GetComponent<PlayerMovement>();
+        Animator playerAnimator = movement != null ? movement.animator : GetComponentInChildren<Animator>(true);
+        if (spotLight == null || playerAnimator == null) return;
+
+        Transform hand = null;
+        if (playerAnimator.avatar != null && playerAnimator.avatar.isValid && playerAnimator.avatar.isHuman)
+            hand = playerAnimator.GetBoneTransform(HumanBodyBones.RightHand);
+        if (hand == null) hand = playerAnimator.transform;
+
+        spotLight.transform.SetParent(hand, false);
+        spotLight.transform.localPosition = new Vector3(0f, 0f, 0.06f);
+        spotLight.transform.localRotation = Quaternion.identity;
+    }
+
     void Update()
     {
         if (GameOverManager.IsGameOver || PauseManager.IsPaused) return;
@@ -118,13 +152,26 @@ public class Flashlight : MonoBehaviour
             IsOn = true;
             spotLight.enabled = true;
             spotLight.intensity = baseIntensity;
+            NotifyPlayer();
         }
+    }
+
+    public void TurnOff()
+    {
+        ForceOff();
     }
 
     void ForceOff()
     {
         IsOn = false;
         if (spotLight != null) spotLight.enabled = false;
+        NotifyPlayer();
+    }
+
+    void NotifyPlayer()
+    {
+        PlayerMovement movement = GetComponent<PlayerMovement>();
+        if (movement != null) movement.SetLanternState(IsOn, IsOn);
     }
 
     public void Recharge(float amount)

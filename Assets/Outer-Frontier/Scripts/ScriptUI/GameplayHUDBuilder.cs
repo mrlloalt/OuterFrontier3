@@ -89,6 +89,7 @@ public static class GameplayHUDBuilder
         List<string> list = new List<string>();
 
         list.Add("hud_player_window");
+        list.Add("hud_stamina_anel");
         list.Add("hud_dialog_box");
         list.Add("hud_slot_frame");
 
@@ -238,6 +239,15 @@ public static class GameplayHUDBuilder
 
         Image window = NewImage("Window", status, sprites["hud_player_window"]);
         PlaceTopLeft(window.rectTransform, Window[0], Window[1], Window[2], Window[3]);
+
+        const float ringSize = 210f;
+        Image ring = NewImage("StaminaRing", status, sprites["hud_stamina_anel"]);
+        PlaceTopLeft(ring.rectTransform, RingCenter.x - ringSize / 2f, RingCenter.y - ringSize / 2f, ringSize, ringSize);
+        ring.type = Image.Type.Filled;
+        ring.fillMethod = Image.FillMethod.Radial360;
+        ring.fillOrigin = (int)Image.Origin360.Top;
+        ring.fillClockwise = true;
+        hud.staminaRing = ring;
 
         hud.portrait = BuildPortrait(status);
 

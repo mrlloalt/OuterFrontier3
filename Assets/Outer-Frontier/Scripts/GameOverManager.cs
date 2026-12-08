@@ -111,6 +111,11 @@ public class GameOverManager : MonoBehaviour
     {
         if (IsGameOver) return;
         if (DebugManager.GodMode) return;
+
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        PlayerMovement playerMovement = player != null ? player.GetComponent<PlayerMovement>() : null;
+        if (playerMovement != null) playerMovement.PlayDeathAnimation();
+
         IsGameOver = true;
         SaveManager.CaptureRestart();
         this.autoRestart = enableAutoRestart;

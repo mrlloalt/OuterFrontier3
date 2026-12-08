@@ -1,0 +1,384 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public static class PlayerAnimationSetup
+{
+    private const float RunTransitionThreshold = 1500f;
+
+    private const string AnimationFolder = "Assets/Outer-Frontier/Asset/AnimationsPlayer/Anima\u00E7\u00F5es/";
+    private const string IdleModelPath = AnimationFolder + "sem lanterna - parado.fbx";
+    private const string LanternModelPath = "Assets/Outer-Frontier/Asset/Models/Tocha/lanterna_modelo.fbx";
+    private const string ControllerPath = "Assets/Outer-Frontier/Asset/AnimationsPlayer/PlayerAnimations_4Scenes.controller";
+
+    private static readonly string[] ScenePaths =
+    {
+        "Assets/Outer-Frontier/Scenes/Forest.unity",
+        "Assets/Outer-Frontier/Scenes/Beach.unity",
+        "Assets/Outer-Frontier/Scenes/InHouse.unity",
+        "Assets/Outer-Frontier/Scenes/SampleScene.unity"
+    };
+
+    [MenuItem("Tools/Outer Frontier/Apply Player Animations to 4 Scenes")]
+    public static void ApplyToFourScenes()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            return;
+
+        ConfigureAnimationImports();
+        AnimatorController controller = CreateController();
+        GameObject idleModel = AssetDatabase.LoadAssetAtPath<GameObject>(IdleModelPath);
+        GameObject lanternModel = AssetDatabase.LoadAssetAtPath<GameObject>(LanternModelPath);
+        Avatar idleAvatar = AssetDatabase.LoadAllAssetsAtPath(IdleModelPath).OfType<Avatar>().FirstOrDefault(a => a.isValid && a.isHuman);
+
+        if (idleModel == null || lanternModel == null || idleAvatar == null)
+            throw new InvalidOperationException("Não consegui carregar o modelo, avatar humanoide ou modelo da lanterna.");
+
+        string currentPath = SceneManager.GetActiveScene().path;
+        foreach (string scenePath in ScenePaths)
+        {
+            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            ConfigureScene(scene, idleModel, lanternModel, idleAvatar, controller);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("[PlayerAnimationSetup] Configuradas animações do Player em " + scene.name);
+        }
+
+        if (!string.IsNullOrEmpty(currentPath))
+            EditorSceneManager.OpenScene(currentPath, OpenSceneMode.Single);
+        AssetDatabase.SaveAssets();
+        Debug.Log("[PlayerAnimationSetup] Controller: " + ControllerPath);
+    }
+
+    private static void ConfigureAnimationImports()
+    {
+        string[] loopingClips =
+        {
+            "sem lanterna - parado.fbx",
+            "sem lanterna - corrida lenta.fbx",
+            "sem lanterna - corrida rapida.fbx",
+            "com lanterna - parado.fbx",
+            "com lanterna - corrida lenta.fbx",
+            "com lanterna - corrida rapida.fbx"
+        };
+        string[] oneShotClips =
+        {
+            "pegando a lanterna.fbx",
+            "sem lanterna - morte.fbx"
+        };
+
+        foreach (string clip in loopingClips)
+            ConfigureClipImport(AnimationFolder + clip, true);
+        foreach (string clip in oneShotClips)
+            ConfigureClipImport(AnimationFolder + clip, false);
+
+        AssetDatabase.Refresh();
+    }
+
+    private static void ConfigureClipImport(string path, bool loop)
+    {
+        ModelImporter importer = AssetImporter.GetAtPath(path) as ModelImporter;
+        if (importer == null)
+            throw new InvalidOperationException("FBX de animação não encontrado: " + path);
+
+        ModelImporterClipAnimation[] clips = importer.clipAnimations;
+        if (clips == null || clips.Length == 0)
+            clips = importer.defaultClipAnimations;
+
+        for (int i = 0; i < clips.Length; i++)
+        {
+            clips[i].loop = loop;
+            clips[i].loopTime = loop;
+            clips[i].wrapMode = loop ? WrapMode.Loop : WrapMode.Once;
+            clips[i].loopPose = loop;
+        }
+
+        importer.importAnimation = true;
+        importer.animationCompression = ModelImporterAnimationCompression.Off;
+        importer.clipAnimations = clips;
+        importer.SaveAndReimport();
+    }
+
+    private static AnimatorController CreateController()
+    {
+        if (File.Exists(ControllerPath))
+            AssetDatabase.DeleteAsset(ControllerPath);
+
+        AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+        controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+        controller.AddParameter("LanternOn", AnimatorControllerParameterType.Bool);
+        controller.AddParameter("PickupLantern", AnimatorControllerParameterType.Trigger);
+        controller.AddParameter("Die", AnimatorControllerParameterType.Trigger);
+
+        AnimationClip idleOffClip = LoadClip("sem lanterna - parado.fbx");
+        AnimationClip walkOffClip = LoadClip("sem lanterna - corrida lenta.fbx");
+        AnimationClip runOffClip = LoadClip("sem lanterna - corrida rapida.fbx");
+        AnimationClip idleOnClip = LoadClip("com lanterna - parado.fbx");
+        AnimationClip walkOnClip = LoadClip("com lanterna - corrida lenta.fbx");
+        AnimationClip runOnClip = LoadClip("com lanterna - corrida rapida.fbx");
+        AnimationClip pickupClip = LoadClip("pegando a lanterna.fbx");
+        AnimationClip deathClip = LoadClip("sem lanterna - morte.fbx");
+
+        AnimatorStateMachine machine = controller.layers[0].stateMachine;
+        AnimatorState idleOff = AddState(machine, "Idle", idleOffClip, new Vector3(0, 50, 0));
+        AnimatorState walkOff = AddState(machine, "Walk", walkOffClip, new Vector3(250, 50, 0));
+        AnimatorState runOff = AddState(machine, "Run", runOffClip, new Vector3(500, 50, 0));
+        AnimatorState idleOn = AddState(machine, "Idle (Lantern)", idleOnClip, new Vector3(0, 250, 0));
+        AnimatorState walkOn = AddState(machine, "Walk (Lantern)", walkOnClip, new Vector3(250, 250, 0));
+        AnimatorState runOn = AddState(machine, "Run (Lantern)", runOnClip, new Vector3(500, 250, 0));
+        AnimatorState pickup = AddState(machine, "Pick Up Lantern", pickupClip, new Vector3(250, 430, 0));
+        AnimatorState death = AddState(machine, "Death", deathClip, new Vector3(500, 430, 0));
+        machine.defaultState = idleOff;
+
+        AddSpeedRange(idleOff, walkOff, 0.1f, RunTransitionThreshold);
+        AddSpeedGreater(idleOff, runOff, RunTransitionThreshold);
+        AddLanternState(idleOff, idleOn, true);
+
+
+        AddSpeedLess(walkOff, idleOff, 0.1f, true);
+        AddSpeedGreater(walkOff, runOff, RunTransitionThreshold);
+        AddLanternState(walkOff, walkOn, true);
+
+        AddSpeedLess(runOff, idleOff, 0.1f, true);
+        AddSpeedRange(runOff, walkOff, 0.1f, RunTransitionThreshold);
+        AddLanternState(runOff, runOn, true);
+
+        AddLanternState(idleOn, idleOff, false);
+        AddSpeedRange(idleOn, walkOn, 0.1f, RunTransitionThreshold);
+        AddSpeedGreater(idleOn, runOn, RunTransitionThreshold);
+
+        AddSpeedLess(walkOn, idleOn, 0.1f, true);
+        AddSpeedGreater(walkOn, runOn, RunTransitionThreshold);
+        AddLanternState(walkOn, walkOff, false);
+
+        AddSpeedLess(runOn, idleOn, 0.1f, true);
+        AddSpeedRange(runOn, walkOn, 0.1f, RunTransitionThreshold);
+        AddLanternState(runOn, runOff, false);
+
+        AnimatorStateTransition pickupAny = machine.AddAnyStateTransition(pickup);
+        ConfigureTransition(pickupAny, 0.05f, false);
+        pickupAny.AddCondition(AnimatorConditionMode.If, 0, "PickupLantern");
+
+        AnimatorStateTransition deathAny = machine.AddAnyStateTransition(death);
+        ConfigureTransition(deathAny, 0.08f, false);
+        deathAny.AddCondition(AnimatorConditionMode.If, 0, "Die");
+
+        AnimatorStateTransition pickupToLanternIdle = pickup.AddTransition(idleOn);
+        ConfigureTransition(pickupToLanternIdle, 0.12f, true);
+        pickupToLanternIdle.AddCondition(AnimatorConditionMode.If, 0, "LanternOn");
+
+        AnimatorStateTransition pickupToIdle = pickup.AddTransition(idleOff);
+        ConfigureTransition(pickupToIdle, 0.12f, true);
+        pickupToIdle.AddCondition(AnimatorConditionMode.IfNot, 0, "LanternOn");
+
+        EditorUtility.SetDirty(controller);
+        AssetDatabase.SaveAssets();
+        return controller;
+    }
+
+    private static AnimationClip LoadClip(string fileName)
+    {
+        string path = AnimationFolder + fileName;
+        AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().FirstOrDefault();
+        if (clip == null)
+            throw new InvalidOperationException("O FBX não contém um AnimationClip: " + path);
+        return clip;
+    }
+
+    private static AnimatorState AddState(AnimatorStateMachine machine, string name, AnimationClip clip, Vector3 position)
+    {
+        if (clip == null) throw new InvalidOperationException("AnimationClip ausente para o estado " + name);
+        AnimatorState state = machine.AddState(name, position);
+        state.motion = clip;
+        state.writeDefaultValues = true;
+        return state;
+    }
+
+    private static void AddLoopGuard(AnimatorState state)
+    {
+        state.AddStateMachineBehaviour<LoopLocomotionState>();
+    }
+
+    private static void ConfigureTransition(AnimatorStateTransition transition, float duration, bool hasExitTime)
+    {
+        transition.hasExitTime = hasExitTime;
+        transition.exitTime = hasExitTime ? 0.9f : 0f;
+        transition.hasFixedDuration = true;
+        transition.duration = duration;
+        transition.offset = 0f;
+        transition.canTransitionToSelf = false;
+    }
+
+    private static AnimatorStateTransition AddTransition(AnimatorState from, AnimatorState to)
+    {
+        AnimatorStateTransition transition = from.AddTransition(to);
+        ConfigureTransition(transition, 0f, false);
+        return transition;
+    }
+
+    private static void AddSpeedLess(AnimatorState from, AnimatorState to, float value, bool hasExitTime)
+    {
+        // Stop locomotion immediately when movement input is released.
+        AnimatorStateTransition transition = AddTransition(from, to);
+        ConfigureTransition(transition, 0f, false);
+        transition.AddCondition(AnimatorConditionMode.Less, value, "Speed");
+    }
+
+    private static void AddSpeedGreater(AnimatorState from, AnimatorState to, float value)
+    {
+        AddTransition(from, to).AddCondition(AnimatorConditionMode.Greater, value, "Speed");
+    }
+
+    private static void AddSpeedRange(AnimatorState from, AnimatorState to, float minimum, float maximum)
+    {
+        AnimatorStateTransition transition = AddTransition(from, to);
+        transition.AddCondition(AnimatorConditionMode.Greater, minimum, "Speed");
+        transition.AddCondition(AnimatorConditionMode.Less, maximum, "Speed");
+    }
+
+    private static void AddLanternState(AnimatorState from, AnimatorState to, bool lanternOn)
+    {
+        AddTransition(from, to).AddCondition(
+            lanternOn ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0, "LanternOn");
+    }
+
+    private static void ConfigureScene(Scene scene, GameObject idleModel, GameObject lanternModel, Avatar idleAvatar, AnimatorController controller)
+    {
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        if (player == null)
+            throw new InvalidOperationException("A cena " + scene.name + " não tem um GameObject com Tag Player.");
+
+        PlayerMovement movement = player.GetComponent<PlayerMovement>();
+        if (movement == null)
+            throw new InvalidOperationException("O Player da cena " + scene.name + " não tem PlayerMovement.");
+
+        Transform[] originalChildren = player.transform.Cast<Transform>().ToArray();
+        Transform oldVisual = originalChildren
+            .Where(child => child.name.IndexOf("lanterna", StringComparison.OrdinalIgnoreCase) < 0)
+            .Select(child => new { Child = child, HasBounds = TryGetBounds(child.gameObject, out Bounds bounds), Bounds = bounds })
+            .Where(entry => entry.HasBounds && entry.Bounds.size.y > 0.05f)
+            .OrderByDescending(entry => entry.Bounds.size.y)
+            .Select(entry => entry.Child)
+            .FirstOrDefault();
+
+        GameObject animatedVisual = originalChildren
+            .Select(child => child.gameObject)
+            .FirstOrDefault(child => child.name == "PlayerAnimatedVisual");
+
+        Bounds oldBounds = new Bounds(player.transform.position, Vector3.zero);
+        bool hasOldBounds = oldVisual != null && TryGetBounds(oldVisual.gameObject, out oldBounds);
+        if (animatedVisual == null)
+        {
+            animatedVisual = PrefabUtility.InstantiatePrefab(idleModel, scene) as GameObject;
+            if (animatedVisual == null)
+                throw new InvalidOperationException("Não consegui instanciar o FBX parado na cena " + scene.name + ".");
+
+            animatedVisual.name = "PlayerAnimatedVisual";
+            animatedVisual.transform.SetParent(player.transform, false);
+            if (oldVisual != null)
+            {
+                animatedVisual.transform.localPosition = oldVisual.localPosition;
+                animatedVisual.transform.localRotation = oldVisual.localRotation;
+                animatedVisual.transform.localScale = oldVisual.localScale;
+            }
+
+            Bounds newBounds;
+            if (TryGetBounds(animatedVisual, out newBounds) && newBounds.size.y > 0.001f)
+            {
+                Collider collider = player.GetComponent<Collider>();
+                float targetHeight = hasOldBounds
+                    ? oldBounds.size.y
+                    : (collider != null ? collider.bounds.size.y * 0.9f : newBounds.size.y);
+                float scaleFactor = targetHeight / newBounds.size.y;
+                animatedVisual.transform.localScale *= scaleFactor;
+
+                if (TryGetBounds(animatedVisual, out newBounds))
+                {
+                    Vector3 targetCenter = hasOldBounds ? oldBounds.center : player.transform.position;
+                    float targetBottom = hasOldBounds
+                        ? oldBounds.min.y
+                        : (collider != null ? collider.bounds.min.y : player.transform.position.y);
+                    Vector3 delta = new Vector3(targetCenter.x - newBounds.center.x, targetBottom - newBounds.min.y, targetCenter.z - newBounds.center.z);
+                    animatedVisual.transform.position += delta;
+                }
+            }
+        }
+
+        Animator animator = animatedVisual.GetComponentInChildren<Animator>(true);
+        if (animator == null) animator = animatedVisual.AddComponent<Animator>();
+        if (animator.avatar == null || !animator.avatar.isValid || !animator.avatar.isHuman)
+            animator.avatar = idleAvatar;
+        animator.runtimeAnimatorController = controller;
+        animator.applyRootMotion = false;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        movement.animator = animator;
+
+        if (oldVisual != null && oldVisual.gameObject != animatedVisual)
+            oldVisual.gameObject.SetActive(false);
+
+        GameObject[] lanternCandidates = originalChildren
+            .Select(child => child.gameObject)
+            .Where(child => child.name.IndexOf("lanterna", StringComparison.OrdinalIgnoreCase) >= 0
+                && child.GetComponentsInChildren<Renderer>(true).Length > 0)
+            .ToArray();
+        GameObject lantern = lanternCandidates.FirstOrDefault();
+        foreach (GameObject duplicate in lanternCandidates)
+        {
+            if (duplicate != lantern)
+                duplicate.SetActive(false);
+        }
+        if (lantern == null)
+        {
+            lantern = PrefabUtility.InstantiatePrefab(lanternModel, scene) as GameObject;
+            if (lantern == null)
+                throw new InvalidOperationException("Não consegui instanciar a malha da lanterna na cena " + scene.name + ".");
+            lantern.transform.SetParent(player.transform, false);
+        }
+
+        lantern.name = "PlayerLanternVisual";
+        lantern.transform.SetParent(player.transform, false);
+        lantern.transform.localPosition = Vector3.zero;
+        lantern.transform.localRotation = Quaternion.identity;
+        lantern.transform.localScale = Vector3.one;
+
+        Bounds lanternBounds;
+        Bounds bodyBounds;
+        if (TryGetBounds(lantern, out lanternBounds) && TryGetBounds(animatedVisual, out bodyBounds))
+        {
+            float lanternSize = Mathf.Max(lanternBounds.size.x, lanternBounds.size.y, lanternBounds.size.z);
+            if (lanternSize > 0.001f)
+                lantern.transform.localScale *= (bodyBounds.size.y * 0.11f) / lanternSize;
+        }
+
+        lantern.SetActive(false);
+        movement.lanternVisual = lantern;
+        movement.lanternForwardOffset = 0.02f;
+        movement.lanternRightOffset = 0f;
+        movement.lanternVerticalOffset = 0f;
+        movement.lanternHandLocalEulerAngles = new Vector3(0f, 90f, 0f);
+        EditorUtility.SetDirty(movement);
+        EditorUtility.SetDirty(animator);
+    }
+
+    private static bool TryGetBounds(GameObject root, out Bounds bounds)
+    {
+        Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
+        bool found = false;
+        bounds = new Bounds(root.transform.position, Vector3.zero);
+        foreach (Renderer renderer in renderers)
+        {
+            if (!found)
+            {
+                bounds = renderer.bounds;
+                found = true;
+            }
+            else bounds.Encapsulate(renderer.bounds);
+        }
+        return found;
+    }
+}
