@@ -295,7 +295,9 @@ public class PlayerMovement : MonoBehaviour
     {
         if (animator == null) return;
         float animationSpeed = isRunning ? runSpeed : (moveDirection.magnitude >= 0.1f ? walkSpeed : 0f);
-        if (hasSpeedParameter) animator.SetFloat("Speed", animationSpeed);
+        // Smooth the locomotion parameter so transitions between idle, walking and running
+        // blend naturally instead of switching abruptly between animation states.
+        if (hasSpeedParameter) animator.SetFloat("Speed", animationSpeed, 0.12f, Time.deltaTime);
     }
 
     void CacheAnimatorParameters()
