@@ -76,6 +76,12 @@ public sealed class QuestTrackerUI : MonoBehaviour
         ApplyCollapsedState();
     }
 
+    public void ToggleJournal()
+    {
+        QuestJournalOverlay journal = GetComponent<QuestJournalOverlay>();
+        if (journal != null) journal.ToggleFromHUD();
+    }
+
     private void ApplyCollapsedState()
     {
         if (panelRoot != null) panelRoot.SetActive(!collapsed);
