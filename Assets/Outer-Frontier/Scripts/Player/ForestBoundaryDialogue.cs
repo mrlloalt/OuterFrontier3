@@ -105,7 +105,14 @@ public sealed class ForestBoundaryDialogue : MonoBehaviour
 
         RectTransform panel = dialogueText.transform.parent as RectTransform;
         if (panel == null)
+        {
+            Destroy(dialogueInstance);
+            dialogueInstance = null;
+            dialogueCanvas = null;
+            dialogueGroup = null;
+            dialogueText = null;
             return false;
+        }
 
         // Aumenta o painel original apenas o suficiente para acomodar as duas escolhas.
         panel.sizeDelta = new Vector2(panel.sizeDelta.x, 230f);
