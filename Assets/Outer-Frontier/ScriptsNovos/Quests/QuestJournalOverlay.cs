@@ -13,8 +13,8 @@ public sealed class QuestJournalOverlay : MonoBehaviour
 {
     public static bool IsOpen { get; private set; }
 
-    private static readonly Color White = new Color(0.94f, 0.93f, 0.89f, 1f);
-    private static readonly Color Muted = new Color(0.72f, 0.72f, 0.70f, 1f);
+    private static readonly Color White = Color.white;
+    private static readonly Color Muted = Color.white;
     private static readonly Color PanelBlack = new Color(0.015f, 0.015f, 0.016f, 0.94f);
     private static readonly Color RowBlack = new Color(0.12f, 0.12f, 0.13f, 0.96f);
 
@@ -96,8 +96,10 @@ public sealed class QuestJournalOverlay : MonoBehaviour
             new Vector2(0f, 1f), new Vector2(410f, 68f));
         header.anchoredPosition = new Vector2(10f, -8f);
         Image headerImage = header.gameObject.AddComponent<Image>();
-        headerImage.sprite = optionBrush;
-        headerImage.color = optionBrush != null ? Color.white : Color.black;
+        headerImage.sprite = dialogueBrush != null ? dialogueBrush : optionBrush;
+        headerImage.color = Color.black;
+        headerImage.type = Image.Type.Simple;
+        headerImage.preserveAspect = false;
         headerImage.raycastTarget = true;
 
         headerToggle = header.gameObject.AddComponent<Button>();
@@ -272,9 +274,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
             layout.minHeight = 40f;
             Image background = row.gameObject.AddComponent<Image>();
             background.sprite = optionBrush;
-            background.color = optionBrush != null
-                ? new Color(1f, 1f, 1f, 0.78f)
-                : new Color(1f, 1f, 1f, 0.07f);
+            background.color = Color.black;
             background.raycastTarget = false;
 
             string progress = objectiveComplete ? "✓" : count + "/" + objective.RequiredAmount;
@@ -339,7 +339,9 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         rect.anchoredPosition = position;
         Image image = rect.gameObject.AddComponent<Image>();
         image.sprite = optionBrush;
-        image.color = optionBrush != null ? Color.white : new Color(0.12f, 0.12f, 0.13f, 0.96f);
+        image.color = Color.black;
+        image.type = Image.Type.Simple;
+        image.preserveAspect = false;
         image.raycastTarget = true;
         Button button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
