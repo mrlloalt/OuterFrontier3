@@ -88,7 +88,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         frameRoot = CreateUIObject("JournalFrame", overlay.transform,
             new Vector2(0f, 1f), new Vector2(0f, 1f),
             new Vector2(0f, 1f), new Vector2(430f, 500f));
-        frameRoot.anchoredPosition = new Vector2(28f, -178f);
+        frameRoot.anchoredPosition = new Vector2(28f, -390f);
         // Sem moldura/contorno: o conteúdo visual é formado apenas pelas faixas de pincel.
 
         RectTransform header = CreateUIObject("JournalHeader", frameRoot,
