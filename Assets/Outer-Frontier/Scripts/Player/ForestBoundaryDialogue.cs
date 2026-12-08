@@ -1,240 +1,161 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Reutiliza o prefab de diálogo do Adulto para perguntar se o jogador deseja entrar na floresta.
+/// Abre a interface real do Adulto (CraftingNpcUI) para confirmar a entrada na floresta.
+/// A interface é criada pelo CraftingSceneView, no fluxo já usado pelo NPC.
 /// </summary>
 [DisallowMultipleComponent]
+[RequireComponent(typeof(Collider))]
 public sealed class ForestBoundaryDialogue : MonoBehaviour
 {
     [Header("Diálogo do Adulto")]
-    [SerializeField] private string speakerName = "ADULTO";
-    [SerializeField, TextArea(2, 3)] private string question = "O caminho à frente leva à floresta. Quer ir agora?";
+    [SerializeField, TextArea(2, 3)]
+    private string question = "O caminho à frente leva à floresta. Quer ir agora?";
     [SerializeField] private string forestSceneName = "Forest";
 
-    private bool dialogueOpen;
     private bool hasAskedThisVisit;
-    private GameObject dialogueInstance;
-    private Canvas dialogueCanvas;
-    private CanvasGroup dialogueGroup;
-    private TextMeshProUGUI dialogueText;
-    private CursorLockMode previousCursorLock;
-    private bool previousCursorVisible;
+    private bool enterForestAfterClosing;
+    private bool sessionStarted;
+    private CraftingSceneSession session;
+    private PlayerMovement playerMovement;
+
+    private void Reset()
+    {
+        GetComponent<Collider>().isTrigger = true;
+    }
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!other.CompareTag("Player") || dialogueOpen || hasAskedThisVisit) return;
-        if (PauseManager.IsPaused || GameOverManager.IsGameOver) return;
+        if (!other.CompareTag("Player") || session != null || hasAskedThisVisit)
+            return;
 
-        hasAskedThisVisit = true;
-        OpenDialogue();
-    }
+        if (PauseManager.IsPaused || GameOverManager.IsGameOver ||
+            CraftingNpc.IsMenuOpen || SimpleDialogueUI.IsOpen)
+            return;
 
-    private void OnTriggerExit(Collider other)
-    {
-        if (other.CompareTag("Player"))
-            hasAskedThisVisit = false;
-    }
+        playerMovement = other.GetComponentInParent<PlayerMovement>();
+        if (playerMovement == null)
+            playerMovement = FindAnyObjectByType<PlayerMovement>();
 
-    private void OpenDialogue()
-    {
-        if (dialogueOpen) return;
-
-        if (!CreateDialogueUI())
+        if (playerMovement == null)
         {
-            Debug.LogError("[ForestBoundaryDialogue] Não foi possível carregar a UI original do Adulto.");
-            hasAskedThisVisit = false;
+            Debug.LogError("[ForestBoundaryDialogue] PlayerMovement não encontrado.", this);
             return;
         }
 
-        dialogueOpen = true;
-        previousCursorLock = Cursor.lockState;
-        previousCursorVisible = Cursor.visible;
+        hasAskedThisVisit = true;
+        enterForestAfterClosing = false;
+        sessionStarted = false;
 
-        PlayerMovement.SetControlsLocked(true);
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-
-        dialogueText.text = question;
-        dialogueGroup.alpha = 1f;
-        dialogueGroup.interactable = true;
-        dialogueGroup.blocksRaycasts = true;
-        dialogueCanvas.enabled = true;
-        dialogueInstance.SetActive(true);
+        session = new GameObject("ForestAdultDialogueSession").AddComponent<CraftingSceneSession>();
+        session.Begin(this, playerMovement, BindAdultInterface, OnSessionClosed);
     }
 
-    private bool CreateDialogueUI()
+    private bool BindAdultInterface(GameObject adultInterface)
     {
-        if (dialogueInstance != null) return true;
-
-        // Este é o mesmo prefab usado pelo AdultStatusManager para as falas automáticas.
-        GameObject prefab = Resources.Load<GameObject>("UI/AdultAutomaticDialogue");
-        if (prefab == null)
+        if (adultInterface == null)
             return false;
 
-        dialogueInstance = Instantiate(prefab);
-        dialogueInstance.name = "AdultForestChoiceDialogue";
-
-        // O prefab original mantém seu painel, cores, tipografia e identificação do Adulto.
-        // Corrige a escala zero serializada no root do prefab para exibi-lo normalmente.
-        dialogueInstance.transform.localScale = Vector3.one;
-
-        dialogueCanvas = dialogueInstance.GetComponent<Canvas>();
-        AdultDialogueUIReferences references = dialogueInstance.GetComponent<AdultDialogueUIReferences>();
-        if (dialogueCanvas == null || references == null ||
-            references.canvasGroup == null || references.dialogueText == null)
+        CraftingNpcUIReferences ui = adultInterface.GetComponent<CraftingNpcUIReferences>();
+        if (ui == null || ui.homePanel == null || ui.conversationText == null ||
+            ui.talkButton == null || ui.exitButton == null)
         {
-            Destroy(dialogueInstance);
-            dialogueInstance = null;
+            Debug.LogError("[ForestBoundaryDialogue] A interface real do Adulto está sem as referências necessárias.", this);
             return false;
         }
 
-        dialogueGroup = references.canvasGroup;
-        dialogueText = references.dialogueText;
-        dialogueCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        dialogueCanvas.overrideSorting = true;
-        dialogueCanvas.sortingOrder = 320;
+        // Mantém o retrato, a composição visual, as fontes e o estilo originais do Adulto.
+        ui.homePanel.SetActive(true);
+        if (ui.recipesPanel != null) ui.recipesPanel.SetActive(false);
+        if (ui.recipeDetailsPanel != null) ui.recipeDetailsPanel.SetActive(false);
 
-        TextMeshProUGUI adultName = dialogueInstance.transform.Find("DialoguePanel/AdultName")
-            ?.GetComponent<TextMeshProUGUI>();
-        if (adultName != null)
-            adultName.text = speakerName;
+        if (ui.messageText != null)
+            ui.messageText.text = string.Empty;
 
-        RectTransform panel = dialogueText.transform.parent as RectTransform;
-        if (panel == null)
-        {
-            Destroy(dialogueInstance);
-            dialogueInstance = null;
-            dialogueCanvas = null;
-            dialogueGroup = null;
-            dialogueText = null;
-            return false;
-        }
+        ui.conversationText.text = question;
 
-        // Aumenta o painel original apenas o suficiente para acomodar as duas escolhas.
-        panel.sizeDelta = new Vector2(panel.sizeDelta.x, 230f);
+        // Reutiliza dois botões originais da tela inicial, sem criar botões ou painéis novos.
+        SetButtonVisible(ui.shareFoodButton, false);
+        SetButtonVisible(ui.craftButton, false);
+        SetButtonVisible(ui.questionsButton, false);
+        SetButtonVisible(ui.talkButton, true);
+        SetButtonVisible(ui.exitButton, true);
 
-        RectTransform messageRect = dialogueText.rectTransform;
-        messageRect.anchorMin = Vector2.zero;
-        messageRect.anchorMax = Vector2.one;
-        messageRect.offsetMin = new Vector2(18f, 72f);
-        messageRect.offsetMax = new Vector2(-18f, -48f);
-        dialogueText.alignment = TextAlignmentOptions.Center;
-        dialogueText.textWrappingMode = TextWrappingModes.Normal;
+        SetButtonLabel(ui.talkButton, "SIM");
+        SetButtonLabel(ui.exitButton, "NÃO");
 
-        Button yesButton = CreateChoiceButton(panel, "ForestYesButton", "SIM", -118f);
-        yesButton.onClick.AddListener(ChooseYes);
+        ui.talkButton.onClick.RemoveListener(ChooseYes);
+        ui.exitButton.onClick.RemoveListener(ChooseNo);
+        ui.talkButton.onClick.AddListener(ChooseYes);
+        ui.exitButton.onClick.AddListener(ChooseNo);
 
-        Button noButton = CreateChoiceButton(panel, "ForestNoButton", "NÃO", 118f);
-        noButton.onClick.AddListener(ChooseNo);
-
-        if (EventSystem.current == null)
-        {
-            GameObject eventSystem = new GameObject("ForestDialogueEventSystem",
-                typeof(EventSystem), typeof(StandaloneInputModule));
-            DontDestroyOnLoad(eventSystem);
-        }
-
-        dialogueGroup.alpha = 0f;
-        dialogueGroup.interactable = false;
-        dialogueGroup.blocksRaycasts = false;
-        dialogueCanvas.enabled = false;
-        dialogueInstance.SetActive(false);
+        sessionStarted = true;
         return true;
     }
 
-    private Button CreateChoiceButton(RectTransform parent, string objectName, string label, float x)
+    private static void SetButtonVisible(Button button, bool visible)
     {
-        GameObject buttonObject = new GameObject(objectName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
-        buttonObject.transform.SetParent(parent, false);
+        if (button != null)
+            button.gameObject.SetActive(visible);
+    }
 
-        RectTransform rect = buttonObject.GetComponent<RectTransform>();
-        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
-        rect.pivot = new Vector2(0.5f, 0f);
-        rect.anchoredPosition = new Vector2(x, 10f);
-        rect.sizeDelta = new Vector2(210f, 48f);
+    private static void SetButtonLabel(Button button, string label)
+    {
+        if (button == null)
+            return;
 
-        Image image = buttonObject.GetComponent<Image>();
-        image.color = new Color(0.12f, 0.19f, 0.25f, 1f);
-
-        Button button = buttonObject.GetComponent<Button>();
-        ColorBlock colors = button.colors;
-        colors.normalColor = Color.white;
-        colors.highlightedColor = new Color(0.82f, 0.9f, 1f, 1f);
-        colors.pressedColor = new Color(0.65f, 0.76f, 0.85f, 1f);
-        button.colors = colors;
-
-        GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-        labelObject.transform.SetParent(buttonObject.transform, false);
-        RectTransform labelRect = labelObject.GetComponent<RectTransform>();
-        labelRect.anchorMin = Vector2.zero;
-        labelRect.anchorMax = Vector2.one;
-        labelRect.offsetMin = Vector2.zero;
-        labelRect.offsetMax = Vector2.zero;
-
-        TextMeshProUGUI text = labelObject.GetComponent<TextMeshProUGUI>();
-        text.font = dialogueText.font;
-        text.fontSharedMaterial = dialogueText.fontSharedMaterial;
-        text.fontSize = 22f;
-        text.fontStyle = FontStyles.Bold;
-        text.color = Color.white;
-        text.alignment = TextAlignmentOptions.Center;
-        text.text = label;
-        text.raycastTarget = false;
-
-        return button;
+        TMP_Text text = button.GetComponentInChildren<TMP_Text>(true);
+        if (text != null)
+            text.text = label;
     }
 
     private void ChooseYes()
     {
-        if (!dialogueOpen) return;
+        if (session == null)
+            return;
 
-        CloseDialogue();
-        if (SceneLoader.Instance != null)
-            SceneLoader.Instance.LoadScene(forestSceneName, "Player");
-        else
-            SceneManager.LoadScene(forestSceneName);
+        enterForestAfterClosing = true;
+        session.RequestClose();
     }
 
     private void ChooseNo()
     {
-        if (!dialogueOpen) return;
-        CloseDialogue();
+        if (session == null)
+            return;
+
+        enterForestAfterClosing = false;
+        session.RequestClose();
     }
 
-    private void CloseDialogue()
+    private void OnSessionClosed()
     {
-        dialogueOpen = false;
+        session = null;
+        playerMovement = null;
 
-        if (dialogueGroup != null)
+        if (enterForestAfterClosing && sessionStarted && !GameOverManager.IsGameOver)
         {
-            dialogueGroup.alpha = 0f;
-            dialogueGroup.interactable = false;
-            dialogueGroup.blocksRaycasts = false;
+            if (SceneLoader.Instance != null)
+                SceneLoader.Instance.LoadScene(forestSceneName, "Player");
+            else
+                SceneManager.LoadScene(forestSceneName);
         }
-        if (dialogueCanvas != null)
-            dialogueCanvas.enabled = false;
-        if (dialogueInstance != null)
-            dialogueInstance.SetActive(false);
 
-        PlayerMovement.SetControlsLocked(false);
-        Cursor.lockState = previousCursorLock;
-        Cursor.visible = previousCursorVisible;
+        enterForestAfterClosing = false;
+        sessionStarted = false;
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.CompareTag("Player") && session == null)
+            hasAskedThisVisit = false;
     }
 
     private void OnDestroy()
     {
-        if (dialogueOpen)
-        {
-            PlayerMovement.SetControlsLocked(false);
-            Cursor.lockState = previousCursorLock;
-            Cursor.visible = previousCursorVisible;
-        }
-
-        if (dialogueInstance != null)
-            Destroy(dialogueInstance);
+        if (session != null)
+            session.RequestClose();
     }
 }
