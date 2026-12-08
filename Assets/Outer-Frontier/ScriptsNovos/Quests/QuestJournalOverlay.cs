@@ -38,7 +38,11 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         dialogueBrush = Resources.Load<Sprite>("UI/Crafting/DialogueBrush");
         optionBrush = Resources.Load<Sprite>("UI/Crafting/OptionBrush");
         BuildInterface();
-        overlay.SetActive(false);
+        overlay.SetActive(true);
+        bodyExpanded = false;
+        bodyRoot.gameObject.SetActive(false);
+        frameRoot.sizeDelta = new Vector2(430f, 82f);
+        headerLabel.text = "›   ▤   Missões";
     }
 
     private void OnEnable()
@@ -88,7 +92,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         frameRoot = CreateUIObject("JournalFrame", overlay.transform,
             new Vector2(0f, 1f), new Vector2(0f, 1f),
             new Vector2(0f, 1f), new Vector2(430f, 500f));
-        frameRoot.anchoredPosition = new Vector2(28f, -390f);
+        frameRoot.anchoredPosition = new Vector2(28f, -350f);
         // Sem moldura/contorno: o conteúdo visual é formado apenas pelas faixas de pincel.
 
         RectTransform header = CreateUIObject("JournalHeader", frameRoot,
@@ -121,16 +125,23 @@ public sealed class QuestJournalOverlay : MonoBehaviour
             Vector2.zero, new Vector2(395f, 405f), out missionListContent);
         missionScroll.scrollSensitivity = 35f;
         objectiveListContent = missionListContent;
-        bodyExpanded = true;
-        frameRoot.sizeDelta = new Vector2(430f, 500f);
+        bodyExpanded = false;
+        bodyRoot.gameObject.SetActive(false);
+        frameRoot.sizeDelta = new Vector2(430f, 82f);
     }
 
     private void ToggleBody()
     {
-        bodyExpanded = !bodyExpanded;
-        if (bodyRoot != null) bodyRoot.gameObject.SetActive(bodyExpanded);
-        if (headerLabel != null) headerLabel.text = (bodyExpanded ? "⌄" : "›") + "   ▤   Missões";
-        if (frameRoot != null) frameRoot.sizeDelta = new Vector2(430f, bodyExpanded ? 500f : 82f);
+        if (bodyExpanded || IsOpen) Close();
+        else Open();
+    }
+
+    private void SetBodyExpanded(bool expanded)
+    {
+        bodyExpanded = expanded;
+        if (bodyRoot != null) bodyRoot.gameObject.SetActive(expanded);
+        if (headerLabel != null) headerLabel.text = (expanded ? "⌄" : "›") + "   ▤   Missões";
+        if (frameRoot != null) frameRoot.sizeDelta = new Vector2(430f, expanded ? 500f : 82f);
     }
 
     public void ToggleFromHUD()
@@ -150,6 +161,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         previousCursorLock = Cursor.lockState;
         previousCursorVisible = Cursor.visible;
         IsOpen = true;
+        SetBodyExpanded(true);
         Time.timeScale = 0f;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -162,7 +174,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
     {
         if (!IsOpen) return;
         IsOpen = false;
-        if (overlay != null) overlay.SetActive(false);
+        SetBodyExpanded(false);
         if (!PauseManager.IsPaused)
         {
             Time.timeScale = previousTimeScale;
