@@ -150,6 +150,12 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         hint.rectTransform.anchoredPosition = new Vector2(0f, 24f);
     }
 
+    public void ToggleFromHUD()
+    {
+        if (IsOpen) Close();
+        else Open();
+    }
+
     private void Open()
     {
         if (PauseManager.IsPaused || GameOverManager.IsGameOver ||
