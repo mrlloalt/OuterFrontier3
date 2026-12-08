@@ -173,11 +173,11 @@ RectTransform:
   - {fileID: 6846777080412774823}
   m_Father: {fileID: 4218820969276030164}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 1, y: 1}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -40, y: -40}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 28, y: -390}
   m_SizeDelta: {x: 380, y: 350}
-  m_Pivot: {x: 1, y: 1}
+  m_Pivot: {x: 0, y: 1}
 --- !u!222 &2760980490620040687
 CanvasRenderer:
   m_ObjectHideFlags: 0
