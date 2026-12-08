@@ -56,6 +56,18 @@ public class WalkieTalkieUI : MonoBehaviour
         }
     }
 
+    public void ToggleFromHUD()
+    {
+        bool insideCabin = SceneManager.GetActiveScene().name == "InHouse";
+        bool canUseHere = CanUseWalkieTalkie && StoryIntroManager.CabinExited && !insideCabin;
+        if (!canUseHere || PauseManager.IsPaused || GameOverManager.IsGameOver ||
+            InventoryUI.IsOpen || QuestJournalOverlay.IsOpen || CraftingNpc.IsMenuOpen ||
+            StorageChest.IsChestOpen || SimpleDialogueUI.IsOpen) return;
+
+        if (IsOpen) CloseUI();
+        else OpenUI();
+    }
+
     private void OpenUI()
     {
         if (sceneView == null)
