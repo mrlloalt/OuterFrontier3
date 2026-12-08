@@ -89,11 +89,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
             new Vector2(0f, 1f), new Vector2(0f, 1f),
             new Vector2(0f, 1f), new Vector2(430f, 500f));
         frameRoot.anchoredPosition = new Vector2(28f, -178f);
-        Image frameImage = frameRoot.gameObject.AddComponent<Image>();
-        frameImage.sprite = dialogueBrush;
-        frameImage.color = dialogueBrush != null ? Color.white : PanelBlack;
-        frameImage.type = Image.Type.Simple;
-        frameImage.raycastTarget = false;
+        // Sem moldura/contorno: o conteúdo visual é formado apenas pelas faixas de pincel.
 
         RectTransform header = CreateUIObject("JournalHeader", frameRoot,
             new Vector2(0f, 1f), new Vector2(0f, 1f),
@@ -101,12 +97,12 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         header.anchoredPosition = new Vector2(10f, -8f);
         Image headerImage = header.gameObject.AddComponent<Image>();
         headerImage.sprite = optionBrush;
-        headerImage.color = optionBrush != null ? Color.white : RowBlack;
+        headerImage.color = optionBrush != null ? Color.white : Color.black;
         headerImage.raycastTarget = true;
 
         headerToggle = header.gameObject.AddComponent<Button>();
         headerToggle.targetGraphic = headerImage;
-        headerToggle.transition = Selectable.Transition.ColorTint;
+        headerToggle.transition = Selectable.Transition.None;
         headerToggle.onClick.AddListener(ToggleBody);
 
         headerLabel = CreateText("HeaderText", header, "⌄   ▤   Missões",
@@ -226,7 +222,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
             string prefix = selected ? "⌄  " : "›  ";
             string suffix = complete ? "   ✓" : "";
             Button row = CreateButton("Mission_" + i, missionListContent,
-                prefix + quest.title + suffix, Vector2.zero, Vector2.one,
+                prefix + quest.title + suffix, new Vector2(0f, 1f), Vector2.one,
                 Vector2.zero, new Vector2(0f, 48f));
             LayoutElement layout = row.gameObject.AddComponent<LayoutElement>();
             layout.preferredHeight = 48f;
@@ -236,6 +232,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
             label.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
             label.alignment = TextAlignmentOptions.MidlineLeft;
             label.margin = new Vector4(18f, 0f, 10f, 0f);
+            row.transition = Selectable.Transition.None;
             row.onClick.AddListener(() =>
             {
                 selectedIndex = index;
@@ -336,16 +333,17 @@ public sealed class QuestJournalOverlay : MonoBehaviour
     private Button CreateButton(string name, Transform parent, string text,
         Vector2 anchorMin, Vector2 anchorMax, Vector2 position, Vector2 size)
     {
-        RectTransform rect = CreateUIObject(name, parent, anchorMin, anchorMax,
-            new Vector2(0f, 1f), size);
+        // Cada faixa ocupa toda a largura útil do painel; a área clicável não fica deslocada.
+        RectTransform rect = CreateUIObject(name, parent, new Vector2(0f, 1f),
+            new Vector2(1f, 1f), new Vector2(0.5f, 1f), size);
         rect.anchoredPosition = position;
         Image image = rect.gameObject.AddComponent<Image>();
         image.sprite = optionBrush;
-        image.color = optionBrush != null ? Color.white : RowBlack;
+        image.color = optionBrush != null ? Color.white : new Color(0.12f, 0.12f, 0.13f, 0.96f);
         image.raycastTarget = true;
         Button button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
-        button.transition = Selectable.Transition.ColorTint;
+        button.transition = Selectable.Transition.None;
         ColorBlock colors = button.colors;
         colors.normalColor = Color.white;
         colors.highlightedColor = new Color(1f, 1f, 1f, 1f);
@@ -358,7 +356,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         label.rectTransform.anchorMin = Vector2.zero;
         label.rectTransform.anchorMax = Vector2.one;
         label.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        label.rectTransform.offsetMin = new Vector2(28f, 0f);
+        label.rectTransform.offsetMin = new Vector2(16f, 0f);
         label.rectTransform.offsetMax = new Vector2(-12f, 0f);
         label.alignment = TextAlignmentOptions.MidlineLeft;
         return button;
