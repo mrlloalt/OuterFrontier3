@@ -1,4 +1,6 @@
 using UnityEngine;
+using TMPro;
+using UnityEngine.UI;
 
 public class Flashlight : MonoBehaviour
 {
@@ -45,6 +47,12 @@ public class Flashlight : MonoBehaviour
     float baseIntensity;
     float flickerTimer;
 
+    [Header("Aviso de bateria crítica")]
+    [SerializeField] private float lowBatteryWarningSeconds = 5f;
+    [SerializeField] private float warningBlinkSpeed = 2.5f;
+    private Canvas lowBatteryWarningCanvas;
+    private TextMeshProUGUI lowBatteryWarningText;
+
     void Awake()
     {
         inventory = GetComponent<PlayerInventory>();
@@ -55,6 +63,7 @@ public class Flashlight : MonoBehaviour
         baseIntensity = spotLight.intensity;
         spotLight.enabled = false;
         IsOn = false;
+        CreateLowBatteryWarningUI();
     }
 
     void CreateDefaultLight()
@@ -108,6 +117,7 @@ public class Flashlight : MonoBehaviour
 
         if (KeyBindings.GetDown(GameAction.Flashlight)) Toggle();
 
+        UpdateLowBatteryWarning();
         if (!IsOn) return;
 
         float currentDrain = hasUpgrade ? drainRateUpgraded : drainRateNormal;
@@ -178,4 +188,86 @@ public class Flashlight : MonoBehaviour
     {
         currentBattery = Mathf.Clamp(currentBattery + amount, 0f, maxBattery);
     }
+    void CreateLowBatteryWarningUI()
+    {
+        GameObject canvasObject = new GameObject(
+            "FlashlightLowBatteryWarningCanvas",
+            typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler),
+            typeof(GraphicRaycaster), typeof(CanvasGroup));
+        canvasObject.layer = LayerMask.NameToLayer("UI");
+
+        lowBatteryWarningCanvas = canvasObject.GetComponent<Canvas>();
+        lowBatteryWarningCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        lowBatteryWarningCanvas.sortingOrder = 310;
+
+        CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        GraphicRaycaster raycaster = canvasObject.GetComponent<GraphicRaycaster>();
+        raycaster.enabled = false;
+
+        CanvasGroup group = canvasObject.GetComponent<CanvasGroup>();
+        group.alpha = 0f;
+        group.blocksRaycasts = false;
+        group.interactable = false;
+
+        RectTransform rect = canvasObject.GetComponent<RectTransform>();
+        // Mesma posição e dimensões do aviso de limite da área segura.
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+        rect.pivot = new Vector2(0.5f, 0f);
+        rect.anchoredPosition = new Vector2(0f, 275f);
+        rect.sizeDelta = new Vector2(1700f, 150f);
+
+        GameObject textObject = new GameObject("WarningText", typeof(RectTransform), typeof(TextMeshProUGUI));
+        textObject.transform.SetParent(canvasObject.transform, false);
+        RectTransform textRect = textObject.GetComponent<RectTransform>();
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = Vector2.zero;
+        textRect.offsetMax = Vector2.zero;
+
+        lowBatteryWarningText = textObject.GetComponent<TextMeshProUGUI>();
+        CraftingSceneView dialogueView = FindAnyObjectByType<CraftingSceneView>();
+        lowBatteryWarningText.font = dialogueView != null && dialogueView.DialogueFont != null
+            ? dialogueView.DialogueFont
+            : TMP_Settings.defaultFontAsset;
+        lowBatteryWarningText.fontSize = 42f;
+        lowBatteryWarningText.fontStyle = FontStyles.Bold;
+        lowBatteryWarningText.color = new Color(1f, 0.18f, 0.12f, 1f);
+        lowBatteryWarningText.alignment = TextAlignmentOptions.Center;
+        lowBatteryWarningText.textWrappingMode = TextWrappingModes.Normal;
+        lowBatteryWarningText.raycastTarget = false;
+        lowBatteryWarningText.text = "AVISO: A LANTERNA VAI APAGAR EM 5s";
+        lowBatteryWarningText.enabled = true;
+    }
+
+    void UpdateLowBatteryWarning()
+    {
+        if (lowBatteryWarningCanvas == null || lowBatteryWarningText == null) return;
+
+        float drainPerSecond = (hasUpgrade ? drainRateUpgraded : drainRateNormal) / 60f;
+        float secondsRemaining = drainPerSecond > 0f ? currentBattery / drainPerSecond : float.PositiveInfinity;
+        bool shouldShow = IsOn && currentBattery > 0f && secondsRemaining <= lowBatteryWarningSeconds;
+
+        CanvasGroup group = lowBatteryWarningCanvas.GetComponent<CanvasGroup>();
+        if (!shouldShow)
+        {
+            group.alpha = 0f;
+            return;
+        }
+
+        lowBatteryWarningText.text = "AVISO: A LANTERNA VAI APAGAR EM " +
+                                     Mathf.CeilToInt(Mathf.Max(0f, secondsRemaining)) + "s";
+        // Pisca lentamente sem fazer a tela inteira piscar.
+        group.alpha = Mathf.Lerp(0.2f, 1f, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * warningBlinkSpeed));
+    }
+
+    void OnDestroy()
+    {
+        if (lowBatteryWarningCanvas != null)
+            Destroy(lowBatteryWarningCanvas.gameObject);
+    }
+
 }
