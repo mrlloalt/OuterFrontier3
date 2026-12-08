@@ -36,6 +36,9 @@ public class SceneTransition : MonoBehaviour, IInteractable
         }
         if (SceneLoader.Instance != null && SceneLoader.Instance.IsTransitioning) return;
 
+        if (SceneManager.GetActiveScene().name == "InHouse")
+            StoryIntroManager.MarkCabinExited();
+
         SceneLoader.Instance.LoadScene(sceneToLoad, spawnPointName);
     }
 
