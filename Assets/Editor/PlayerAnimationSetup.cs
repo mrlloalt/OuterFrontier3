@@ -16,6 +16,9 @@ public static class PlayerAnimationSetup
     private const string IdleModelPath = AnimationFolder + "sem lanterna - parado.fbx";
     private const string LanternModelPath = "Assets/Outer-Frontier/Asset/Models/Tocha/lanterna_modelo.fbx";
     private const string ControllerPath = "Assets/Outer-Frontier/Asset/AnimationsPlayer/PlayerAnimations_4Scenes.controller";
+    private const string BodyMaterialPath = "Assets/Outer-Frontier/Asset/Models/low-poly-psx-style-double-bed/texture/Corpo.mat";
+    private const string BackpackMaterialPath = "Assets/Outer-Frontier/Asset/Models/low-poly-psx-style-double-bed/texture/Bag.mat";
+    private const string MaskMaterialPath = "Assets/Outer-Frontier/Asset/Models/low-poly-psx-style-double-bed/texture/Mask.mat";
 
     private static readonly string[] ScenePaths =
     {
@@ -25,7 +28,7 @@ public static class PlayerAnimationSetup
         "Assets/Outer-Frontier/Scenes/SampleScene.unity"
     };
 
-    private const string AutoApplyVersion = "2026-12-08-player-animation-rebuild-02";
+    private const string AutoApplyVersion = "2026-12-08-player-animation-textures-01";
     private const string AutoApplyPreferenceKey = "OuterFrontier.PlayerAnimationSetup.Version";
 
     // O código que gera o AnimatorController não altera o .controller automaticamente.
@@ -61,6 +64,11 @@ public static class PlayerAnimationSetup
         {
             Avatar idleAvatar = ConfigureAnimationImports();
             AnimatorController controller = CreateController();
+            Material bodyMaterial = AssetDatabase.LoadAssetAtPath<Material>(BodyMaterialPath);
+            Material backpackMaterial = AssetDatabase.LoadAssetAtPath<Material>(BackpackMaterialPath);
+            Material maskMaterial = AssetDatabase.LoadAssetAtPath<Material>(MaskMaterialPath);
+            if (bodyMaterial == null || backpackMaterial == null || maskMaterial == null)
+                throw new InvalidOperationException("Não consegui carregar os materiais Corpo, Bag e Mask.");
             GameObject idleModel = AssetDatabase.LoadAssetAtPath<GameObject>(IdleModelPath);
             GameObject lanternModel = AssetDatabase.LoadAssetAtPath<GameObject>(LanternModelPath);
 
@@ -70,7 +78,7 @@ public static class PlayerAnimationSetup
             foreach (string scenePath in ScenePaths)
             {
                 Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
-                ConfigureScene(scene, idleModel, lanternModel, idleAvatar, controller);
+                ConfigureScene(scene, idleModel, lanternModel, idleAvatar, controller, bodyMaterial, backpackMaterial, maskMaterial);
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
                 Debug.Log("[PlayerAnimationSetup] Configuradas animações do Player em " + scene.name);
@@ -311,7 +319,7 @@ public static class PlayerAnimationSetup
             lanternOn ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0, "LanternOn");
     }
 
-    private static void ConfigureScene(Scene scene, GameObject idleModel, GameObject lanternModel, Avatar idleAvatar, AnimatorController controller)
+    private static void ConfigureScene(Scene scene, GameObject idleModel, GameObject lanternModel, Avatar idleAvatar, AnimatorController controller, Material bodyMaterial, Material backpackMaterial, Material maskMaterial)
     {
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         if (player == null)
@@ -386,6 +394,7 @@ public static class PlayerAnimationSetup
         // Persiste explicitamente o override do Animator dentro do prefab FBX.
         PrefabUtility.RecordPrefabInstancePropertyModifications(animator);
         movement.animator = animator;
+        ApplyPlayerMaterials(animatedVisual, bodyMaterial, backpackMaterial, maskMaterial);
 
         if (oldVisual != null && oldVisual.gameObject != animatedVisual)
             oldVisual.gameObject.SetActive(false);
@@ -432,6 +441,43 @@ public static class PlayerAnimationSetup
         movement.lanternHandLocalEulerAngles = new Vector3(0f, 90f, 0f);
         EditorUtility.SetDirty(movement);
         EditorUtility.SetDirty(animator);
+    }
+
+    private static void ApplyPlayerMaterials(GameObject visual, Material bodyMaterial, Material backpackMaterial, Material maskMaterial)
+    {
+        Renderer[] renderers = visual.GetComponentsInChildren<Renderer>(true);
+        int assigned = 0;
+
+        foreach (Renderer renderer in renderers)
+        {
+            Material[] materials = renderer.sharedMaterials;
+            for (int i = 0; i < materials.Length; i++)
+            {
+                string materialName = materials[i] != null ? materials[i].name : string.Empty;
+                string objectName = renderer.gameObject.name;
+                string key = (materialName + " " + objectName).ToLowerInvariant();
+
+                if (key.Contains("mask") || key.Contains("mascara"))
+                    materials[i] = maskMaterial;
+                else if (key.Contains("bag") || key.Contains("backpack") || key.Contains("mochila"))
+                    materials[i] = backpackMaterial;
+                else if (key.Contains("body") || key.Contains("corpo") || key.Contains("protagonista"))
+                    materials[i] = bodyMaterial;
+                else
+                    continue;
+
+                assigned++;
+            }
+
+            renderer.sharedMaterials = materials;
+            EditorUtility.SetDirty(renderer);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+        }
+
+        if (assigned == 0)
+            Debug.LogWarning("[PlayerAnimationSetup] Não encontrei slots/objetos com nomes Corpo, Bag/Mochila ou Mask/Máscara no modelo animado. As texturas não foram atribuídas automaticamente; confira os nomes dos materiais no FBX.");
+        else
+            Debug.Log("[PlayerAnimationSetup] Materiais do player aplicados (" + assigned + " slots).");
     }
 
     private static bool TryGetBounds(GameObject root, out Bounds bounds)
