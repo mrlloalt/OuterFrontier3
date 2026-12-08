@@ -73,81 +73,66 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         if (IsOpen) Close();
     }
 
+    private RectTransform frameRoot;
+    private RectTransform bodyRoot;
+    private Button headerToggle;
+    private TMP_Text headerLabel;
+    private bool bodyExpanded = true;
+
     private void BuildInterface()
     {
+        // O overlay ocupa a área do Canvas, mas não desenha fundo nem bloqueia o resto da tela.
         overlay = CreateUIObject("QuestJournalOverlay", transform, Vector2.zero, Vector2.one,
             Vector2.zero, Vector2.zero).gameObject;
-        Image dim = overlay.AddComponent<Image>();
-        dim.color = new Color(0f, 0f, 0f, 0.76f);
-        dim.raycastTarget = true;
 
-        RectTransform frame = CreateUIObject("JournalFrame", overlay.transform,
-            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(0.5f, 0.5f), Vector2.zero);
-        frame.sizeDelta = new Vector2(1480f, 820f);
-        Image frameImage = frame.gameObject.AddComponent<Image>();
+        frameRoot = CreateUIObject("JournalFrame", overlay.transform,
+            new Vector2(0f, 1f), new Vector2(0f, 1f),
+            new Vector2(0f, 1f), new Vector2(430f, 500f));
+        frameRoot.anchoredPosition = new Vector2(28f, -178f);
+        Image frameImage = frameRoot.gameObject.AddComponent<Image>();
         frameImage.sprite = dialogueBrush;
         frameImage.color = dialogueBrush != null ? Color.white : PanelBlack;
         frameImage.type = Image.Type.Simple;
-        frameImage.raycastTarget = true;
+        frameImage.raycastTarget = false;
 
-        RectTransform header = CreateUIObject("JournalHeader", frame,
-            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-            new Vector2(0.5f, 1f), new Vector2(1370f, 88f));
-        header.anchoredPosition = new Vector2(0f, -46f);
+        RectTransform header = CreateUIObject("JournalHeader", frameRoot,
+            new Vector2(0f, 1f), new Vector2(0f, 1f),
+            new Vector2(0f, 1f), new Vector2(410f, 68f));
+        header.anchoredPosition = new Vector2(10f, -8f);
         Image headerImage = header.gameObject.AddComponent<Image>();
         headerImage.sprite = optionBrush;
         headerImage.color = optionBrush != null ? Color.white : RowBlack;
-        TMP_Text headerText = CreateText("HeaderText", header, "▾   ▤   MISSÕES",
-            new Vector2(34f, -7f), new Vector2(1150f, 70f), 42f, White, FontStyles.Bold);
-        headerText.alignment = TextAlignmentOptions.MidlineLeft;
+        headerImage.raycastTarget = true;
 
-        Button closeButton = CreateButton("CloseButton", header, "X",
-            new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-            new Vector2(-24f, 0f), new Vector2(58f, 58f));
-        closeButton.onClick.AddListener(Close);
+        headerToggle = header.gameObject.AddComponent<Button>();
+        headerToggle.targetGraphic = headerImage;
+        headerToggle.transition = Selectable.Transition.ColorTint;
+        headerToggle.onClick.AddListener(ToggleBody);
 
-        TMP_Text listHeading = CreateText("MissionListHeading", frame, "LISTA DE MISSÕES",
-            new Vector2(76f, -155f), new Vector2(430f, 44f), 23f, White, FontStyles.Bold);
-        listHeading.alignment = TextAlignmentOptions.MidlineLeft;
+        headerLabel = CreateText("HeaderText", header, "›   ▤   Missões",
+            new Vector2(24f, -2f), new Vector2(360f, 62f), 31f, White, FontStyles.Bold);
+        headerLabel.alignment = TextAlignmentOptions.MidlineLeft;
 
-        ScrollRect missionScroll = CreateScrollView("MissionScroll", frame,
+        bodyRoot = CreateUIObject("JournalBody", frameRoot,
             new Vector2(0f, 1f), new Vector2(0f, 1f),
-            new Vector2(68f, -210f), new Vector2(455f, 520f), out missionListContent);
+            new Vector2(0f, 1f), new Vector2(400f, 410f));
+        bodyRoot.anchoredPosition = new Vector2(15f, -82f);
+
+        ScrollRect missionScroll = CreateScrollView("MissionScroll", bodyRoot,
+            new Vector2(0f, 1f), new Vector2(0f, 1f),
+            Vector2.zero, new Vector2(395f, 405f), out missionListContent);
         missionScroll.scrollSensitivity = 35f;
+        objectiveListContent = missionListContent;
+        bodyExpanded = true;
+        frameRoot.sizeDelta = new Vector2(430f, 500f);
+    }
 
-        RectTransform divider = CreateUIObject("Divider", frame,
-            new Vector2(0f, 1f), new Vector2(0f, 1f),
-            new Vector2(0f, 1f), new Vector2(2f, 575f));
-        divider.anchoredPosition = new Vector2(550f, -165f);
-        Image dividerImage = divider.gameObject.AddComponent<Image>();
-        dividerImage.color = new Color(1f, 1f, 1f, 0.35f);
-
-        detailStatus = CreateText("MissionStatus", frame, "MISSÃO ATUAL",
-            new Vector2(600f, -155f), new Vector2(770f, 34f), 18f,
-            new Color(0.82f, 0.82f, 0.79f, 1f), FontStyles.Bold);
-        detailTitle = CreateText("MissionTitle", frame, "Missão",
-            new Vector2(600f, -195f), new Vector2(770f, 58f), 36f, White, FontStyles.Bold);
-        detailDescription = CreateText("MissionDescription", frame, "",
-            new Vector2(600f, -258f), new Vector2(770f, 100f), 21f, Muted, FontStyles.Normal);
-        detailDescription.alignment = TextAlignmentOptions.TopLeft;
-
-        TMP_Text objectivesHeading = CreateText("ObjectivesHeading", frame, "OBJETIVOS",
-            new Vector2(600f, -370f), new Vector2(770f, 34f), 20f, White, FontStyles.Bold);
-        objectivesHeading.alignment = TextAlignmentOptions.MidlineLeft;
-
-        ScrollRect objectiveScroll = CreateScrollView("ObjectiveScroll", frame,
-            new Vector2(0f, 1f), new Vector2(0f, 1f),
-            new Vector2(594f, -414f), new Vector2(790f, 300f), out objectiveListContent);
-        objectiveScroll.scrollSensitivity = 30f;
-
-        TMP_Text hint = CreateText("JournalHint", frame, "J  FECHAR DIÁRIO",
-            new Vector2(0f, 0f), new Vector2(1370f, 32f), 16f, Muted, FontStyles.Normal);
-        hint.alignment = TextAlignmentOptions.MidlineRight;
-        hint.rectTransform.anchorMin = new Vector2(0.5f, 0f);
-        hint.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-        hint.rectTransform.pivot = new Vector2(0.5f, 0f);
-        hint.rectTransform.anchoredPosition = new Vector2(0f, 24f);
+    private void ToggleBody()
+    {
+        bodyExpanded = !bodyExpanded;
+        if (bodyRoot != null) bodyRoot.gameObject.SetActive(bodyExpanded);
+        if (headerLabel != null) headerLabel.text = (bodyExpanded ? "⌄" : "›") + "   ▤   Missões";
+        if (frameRoot != null) frameRoot.sizeDelta = new Vector2(430f, bodyExpanded ? 500f : 82f);
     }
 
     public void ToggleFromHUD()
@@ -196,7 +181,6 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         {
             selectedIndex = -1;
             RenderMissionList(journal);
-            RenderDetails(null, journal);
             return;
         }
 
@@ -206,7 +190,6 @@ public sealed class QuestJournalOverlay : MonoBehaviour
             selectedIndex = active != null ? IndexOf(journal, active) : journal.Quests.Count - 1;
         }
         RenderMissionList(journal);
-        RenderDetails(journal.Quests[selectedIndex], journal);
     }
 
     private int IndexOf(QuestJournal journal, QuestData quest)
@@ -219,74 +202,92 @@ public sealed class QuestJournalOverlay : MonoBehaviour
     private void RenderMissionList(QuestJournal journal)
     {
         ClearRows(missionRows, missionListContent);
+        ClearRows(objectiveRows, missionListContent);
+
+        if (journal.Quests.Count == 0)
+        {
+            RectTransform emptyRow = CreateUIObject("EmptyMissions", missionListContent,
+                Vector2.zero, Vector2.one, new Vector2(0f, 1f), new Vector2(0f, 54f));
+            LayoutElement emptyLayout = emptyRow.gameObject.AddComponent<LayoutElement>();
+            emptyLayout.preferredHeight = 54f;
+            TMP_Text emptyText = CreateText("EmptyText", emptyRow, "Nenhuma missão disponível",
+                new Vector2(10f, -4f), new Vector2(360f, 48f), 20f, Muted, FontStyles.Normal);
+            emptyText.alignment = TextAlignmentOptions.MidlineLeft;
+            missionRows.Add(emptyRow.gameObject);
+            return;
+        }
+
         for (int i = 0; i < journal.Quests.Count; i++)
         {
             int index = i;
             QuestData quest = journal.Quests[i];
             bool complete = journal.IsComplete(quest);
-            string prefix = i == selectedIndex ? "▾  " : "›  ";
+            bool selected = i == selectedIndex;
+            string prefix = selected ? "⌄  " : "›  ";
             string suffix = complete ? "   ✓" : "";
             Button row = CreateButton("Mission_" + i, missionListContent,
                 prefix + quest.title + suffix, Vector2.zero, Vector2.one,
-                Vector2.zero, new Vector2(0f, 72f));
+                Vector2.zero, new Vector2(0f, 48f));
             LayoutElement layout = row.gameObject.AddComponent<LayoutElement>();
-            layout.preferredHeight = 72f;
-            layout.minHeight = 72f;
+            layout.preferredHeight = 48f;
+            layout.minHeight = 48f;
             TMP_Text label = row.GetComponentInChildren<TMP_Text>();
-            label.fontSize = 25f;
-            label.fontStyle = i == selectedIndex ? FontStyles.Bold : FontStyles.Normal;
+            label.fontSize = 22f;
+            label.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
             label.alignment = TextAlignmentOptions.MidlineLeft;
-            label.margin = new Vector4(22f, 0f, 12f, 0f);
+            label.margin = new Vector4(18f, 0f, 10f, 0f);
             row.onClick.AddListener(() =>
             {
                 selectedIndex = index;
                 Refresh();
             });
             missionRows.Add(row.gameObject);
+
+            // O detalhe da missão selecionada fica logo abaixo dela, como na referência.
+            if (selected)
+                RenderDetails(quest, journal);
         }
     }
 
     private void RenderDetails(QuestData quest, QuestJournal journal)
     {
-        ClearRows(objectiveRows, objectiveListContent);
-        if (quest == null)
-        {
-            detailStatus.text = "SEM MISSÕES";
-            detailTitle.text = "Nenhuma missão disponível";
-            detailDescription.text = "As missões aparecerão aqui quando forem adicionadas ao catálogo.";
-            return;
-        }
-
         bool complete = journal.IsComplete(quest);
-        detailStatus.text = complete ? "MISSÃO CONCLUÍDA" :
-            (quest.actNumber > 0 ? "ATO " + quest.actNumber + (string.IsNullOrWhiteSpace(quest.actTitle) ? "" : "  •  " + quest.actTitle) : "MISSÃO ATUAL");
-        detailTitle.text = quest.title;
-        detailDescription.text = quest.description;
+
+        RectTransform descriptionRow = CreateUIObject("MissionDescriptionRow", missionListContent,
+            Vector2.zero, Vector2.one, new Vector2(0f, 1f), new Vector2(0f, 64f));
+        LayoutElement descriptionLayout = descriptionRow.gameObject.AddComponent<LayoutElement>();
+        descriptionLayout.preferredHeight = 64f;
+        TMP_Text description = CreateText("MissionDescription", descriptionRow,
+            "•  " + quest.title + (string.IsNullOrWhiteSpace(quest.description) ? "" : "\n   " + quest.description),
+            new Vector2(26f, -3f), new Vector2(345f, 60f), 16f, White, FontStyles.Normal);
+        description.alignment = TextAlignmentOptions.TopLeft;
+        description.margin = new Vector4(0f, 2f, 0f, 0f);
+        objectiveRows.Add(descriptionRow.gameObject);
 
         foreach (QuestData.Objective objective in quest.objectives)
         {
             int count = journal.GetCount(quest, objective);
             bool objectiveComplete = complete || count >= objective.RequiredAmount;
-            RectTransform row = CreateUIObject("Objective_" + objective.id, objectiveListContent,
-                Vector2.zero, Vector2.one, new Vector2(0f, 1f), Vector2.zero);
+            RectTransform row = CreateUIObject("Objective_" + objective.id, missionListContent,
+                Vector2.zero, Vector2.one, new Vector2(0f, 1f), new Vector2(0f, 40f));
             LayoutElement layout = row.gameObject.AddComponent<LayoutElement>();
-            layout.preferredHeight = 58f;
-            layout.minHeight = 58f;
+            layout.preferredHeight = 40f;
+            layout.minHeight = 40f;
             Image background = row.gameObject.AddComponent<Image>();
-            background.color = new Color(1f, 1f, 1f, 0.055f);
+            background.sprite = optionBrush;
+            background.color = optionBrush != null
+                ? new Color(1f, 1f, 1f, 0.78f)
+                : new Color(1f, 1f, 1f, 0.07f);
             background.raycastTarget = false;
 
-            TMP_Text bullet = CreateText("Bullet", row, "•",
-                new Vector2(18f, -5f), new Vector2(28f, 48f), 24f, White, FontStyles.Bold);
-            bullet.alignment = TextAlignmentOptions.MidlineLeft;
-            TMP_Text description = CreateText("ObjectiveDescription", row, objective.description,
-                new Vector2(50f, -5f), new Vector2(570f, 48f), 20f,
-                objectiveComplete ? new Color(0.77f, 0.81f, 0.77f, 1f) : White, FontStyles.Normal);
-            description.alignment = TextAlignmentOptions.MidlineLeft;
             string progress = objectiveComplete ? "✓" : count + "/" + objective.RequiredAmount;
-            TMP_Text countText = CreateText("ObjectiveProgress", row, progress,
-                new Vector2(650f, -5f), new Vector2(100f, 48f), 23f, White, FontStyles.Bold);
-            countText.alignment = TextAlignmentOptions.MidlineRight;
+            TMP_Text objectiveText = CreateText("ObjectiveDescription", row,
+                objective.description + "     " + progress,
+                new Vector2(12f, -1f), new Vector2(350f, 38f), 16f,
+                objectiveComplete ? new Color(0.77f, 0.81f, 0.77f, 1f) : White,
+                FontStyles.Normal);
+            objectiveText.alignment = TextAlignmentOptions.MidlineLeft;
+            objectiveText.margin = new Vector4(0f, 0f, 0f, 0f);
             objectiveRows.Add(row.gameObject);
         }
     }
@@ -320,8 +321,8 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         content = CreateUIObject("Content", viewport, new Vector2(0f, 1f), Vector2.one,
             new Vector2(0f, 1f), new Vector2(0f, 0f));
         VerticalLayoutGroup layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
-        layout.spacing = 10f;
-        layout.padding = new RectOffset(0, 8, 2, 8);
+        layout.spacing = 7f;
+        layout.padding = new RectOffset(4, 8, 2, 8);
         layout.childControlWidth = true;
         layout.childControlHeight = true;
         layout.childForceExpandWidth = true;
@@ -332,7 +333,6 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         scroll.content = content;
         return scroll;
     }
-
     private Button CreateButton(string name, Transform parent, string text,
         Vector2 anchorMin, Vector2 anchorMax, Vector2 position, Vector2 size)
     {
