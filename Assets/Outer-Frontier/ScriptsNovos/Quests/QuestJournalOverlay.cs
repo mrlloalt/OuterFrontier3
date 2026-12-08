@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 /// <summary>
 /// Diário visual de missões. Lê o QuestJournal existente e não altera regras nem salvamentos.
@@ -114,6 +115,36 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         headerLabel = CreateText("HeaderText", header, "⌄   ▤   Missões",
             new Vector2(24f, -2f), new Vector2(360f, 62f), 31f, White, FontStyles.Bold);
         headerLabel.alignment = TextAlignmentOptions.MidlineLeft;
+
+        // Feedback visual enquanto o jogador mantém o botão do cabeçalho pressionado.
+        RectTransform pressedShadeRect = CreateUIObject("PressedShade", header,
+            Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero);
+        Image pressedShade = pressedShadeRect.gameObject.AddComponent<Image>();
+        pressedShade.color = new Color(0f, 0f, 0f, 0.32f);
+        pressedShade.raycastTarget = false;
+        pressedShadeRect.gameObject.SetActive(false);
+
+        EventTrigger pressFeedback = header.gameObject.AddComponent<EventTrigger>();
+        pressFeedback.triggers = new List<EventTrigger.Entry>();
+        EventTrigger.Entry pointerDown = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+        pointerDown.callback.AddListener((data) =>
+        {
+            header.localScale = new Vector3(0.975f, 0.975f, 1f);
+            pressedShadeRect.gameObject.SetActive(true);
+        });
+        pressFeedback.triggers.Add(pointerDown);
+
+        UnityEngine.Events.UnityAction<BaseEventData> releaseFeedback = (data) =>
+        {
+            header.localScale = Vector3.one;
+            pressedShadeRect.gameObject.SetActive(false);
+        };
+        EventTrigger.Entry pointerUp = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
+        pointerUp.callback.AddListener(releaseFeedback);
+        pressFeedback.triggers.Add(pointerUp);
+        EventTrigger.Entry pointerExit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+        pointerExit.callback.AddListener(releaseFeedback);
+        pressFeedback.triggers.Add(pointerExit);
 
         bodyRoot = CreateUIObject("JournalBody", frameRoot,
             new Vector2(0f, 1f), new Vector2(0f, 1f),
