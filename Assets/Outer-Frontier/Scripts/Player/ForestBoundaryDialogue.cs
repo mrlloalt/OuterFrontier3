@@ -84,6 +84,12 @@ public sealed class ForestBoundaryDialogue : MonoBehaviour
         SetButtonVisible(ui.talkButton, true);
         SetButtonVisible(ui.exitButton, true);
 
+        // Move as duas opções para os dois primeiros espaços da lista original.
+        RectTransform yesRect = ui.talkButton.transform as RectTransform;
+        RectTransform noRect = ui.exitButton.transform as RectTransform;
+        if (yesRect != null) yesRect.anchoredPosition = new Vector2(924f, -58f);
+        if (noRect != null) noRect.anchoredPosition = new Vector2(924f, -176f);
+
         SetButtonLabel(ui.talkButton, "SIM");
         SetButtonLabel(ui.exitButton, "NÃO");
 
