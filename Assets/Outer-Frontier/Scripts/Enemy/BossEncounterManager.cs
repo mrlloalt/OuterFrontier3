@@ -172,32 +172,63 @@ public class BossEncounterManager : MonoBehaviour
     IEnumerator BossSearchRoutine()
     {
         BossIsSearching = true;
-        if (IsPlayerInHouse()) { BossIsSearching = false; if (boss != null) boss.SetActive(false); yield break; }
-        // CORRIGIDO: não re-chama FindSceneReferences (já rodou no OnSceneLoaded).
-        // Se o boss não existe nesta cena, simplesmente não há o que fazer.
-        if (boss == null || bossSpawnPoint == null) { BossIsSearching = false; yield break; }
-        if (boss != null) boss.SetActive(false);
+        if (IsPlayerInHouse())
+        {
+            BossIsSearching = false;
+            if (boss != null) boss.SetActive(false);
+            yield break;
+        }
 
+        // O ponto correto normalmente pertence ao esconderijo usado pelo jogador.
+        // Na cena, esses objetos se chamam "BossSpawn", não "BossSpawnPoint".
         Transform currentSpawnPoint = HidingSpot.CurrentBossSpawnPoint;
         if (currentSpawnPoint == null) currentSpawnPoint = bossSpawnPoint;
-        if (currentSpawnPoint == null) { BossIsSearching = false; yield break; }
 
-        if (boss != null)
+        // Fallback para cenas em que o estado estático ainda não foi preenchido.
+        if (currentSpawnPoint == null)
+        {
+            HidingSpot[] hidingSpots = FindObjectsByType<HidingSpot>(FindObjectsInactive.Include);
+            foreach (HidingSpot spot in hidingSpots)
+            {
+                if (spot != null && spot.bossSpawnPoint != null)
+                {
+                    currentSpawnPoint = spot.bossSpawnPoint;
+                    break;
+                }
+            }
+        }
+
+        // O modelo do boss é apenas visual: sua ausência não pode impedir o minigame.
+        if (boss != null && currentSpawnPoint != null)
         {
             boss.SetActive(true);
-            boss.transform.position = currentSpawnPoint.position;
-            boss.transform.rotation = currentSpawnPoint.rotation;
+            boss.transform.SetPositionAndRotation(currentSpawnPoint.position, currentSpawnPoint.rotation);
+        }
+        else if (boss == null)
+        {
+            Debug.LogWarning("[BOSS] Modelo visual do boss não encontrado. O minigame será iniciado mesmo assim.");
+        }
+        else
+        {
+            Debug.LogWarning("[BOSS] Nenhum ponto de spawn encontrado. O minigame será iniciado sem posicionar o boss.");
         }
 
         if (!HidingSpot.PlayerIsHiding)
         {
-            BossIsSearching = false; if (boss != null) boss.SetActive(false);
+            BossIsSearching = false;
+            if (boss != null) boss.SetActive(false);
             if (InteractionUI.Instance != null) InteractionUI.Instance.ResetForceHide();
             if (GameOverManager.Instance != null) GameOverManager.Instance.ShowGameOver();
             yield break;
         }
 
-        if (breathingMinigame == null) { BossIsSearching = false; if (boss != null) boss.SetActive(false); yield break; }
+        if (breathingMinigame == null)
+        {
+            Debug.LogError("[BOSS] BossBreathingMinigame não foi encontrado na cena.");
+            BossIsSearching = false;
+            if (boss != null) boss.SetActive(false);
+            yield break;
+        }
 
         CanvasGroup canvasGroup = breathingMinigame.GetComponent<CanvasGroup>();
         if (canvasGroup != null) canvasGroup.alpha = 0f;
@@ -213,22 +244,37 @@ public class BossEncounterManager : MonoBehaviour
 
         while (!breathingMinigame.MinigameFinished)
         {
-            if (IsPlayerInHouse()) { breathingMinigame.StopMinigame(); BossIsSearching = false; if (boss != null) boss.SetActive(false); yield break; }
+            if (IsPlayerInHouse())
+            {
+                breathingMinigame.StopMinigame();
+                BossIsSearching = false;
+                if (boss != null) boss.SetActive(false);
+                yield break;
+            }
             if (!HidingSpot.PlayerIsHiding)
             {
-                BossIsSearching = false; breathingMinigame.StopMinigame(); if (boss != null) boss.SetActive(false);
+                BossIsSearching = false;
+                breathingMinigame.StopMinigame();
+                if (boss != null) boss.SetActive(false);
                 if (InteractionUI.Instance != null) InteractionUI.Instance.ResetForceHide();
                 if (GameOverManager.Instance != null) GameOverManager.Instance.ShowGameOver();
                 yield break;
             }
-            if (GameOverManager.IsGameOver) { breathingMinigame.StopMinigame(); BossIsSearching = false; if (boss != null) boss.SetActive(false); yield break; }
+            if (GameOverManager.IsGameOver)
+            {
+                breathingMinigame.StopMinigame();
+                BossIsSearching = false;
+                if (boss != null) boss.SetActive(false);
+                yield break;
+            }
             if (playerSanity != null) playerSanity.LoseSanity(breathingSanityLoss * Time.deltaTime);
             yield return null;
         }
 
         if (!breathingMinigame.MinigameWon)
         {
-            BossIsSearching = false; if (boss != null) boss.SetActive(false);
+            BossIsSearching = false;
+            if (boss != null) boss.SetActive(false);
             if (InteractionUI.Instance != null) InteractionUI.Instance.ResetForceHide();
             if (GameOverManager.Instance != null) GameOverManager.Instance.ShowGameOver();
             yield break;
