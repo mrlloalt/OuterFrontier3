@@ -293,11 +293,15 @@ public class PlayerMovement : MonoBehaviour
 
     void UpdateAnimator()
     {
-        if (animator == null) return;
-        float animationSpeed = isRunning ? runSpeed : (moveDirection.magnitude >= 0.1f ? walkSpeed : 0f);
-        // Smooth the locomotion parameter so transitions between idle, walking and running
-        // blend naturally instead of switching abruptly between animation states.
-        if (hasSpeedParameter) animator.SetFloat("Speed", animationSpeed, 0.12f, Time.deltaTime);
+        if (animator == null || !animator.isActiveAndEnabled) return;
+
+        // O Blend Tree usa uma escala normalizada e independente da velocidade
+        // física configurada em cada cena: 0 = parado, 0.5 = caminhada, 1 = corrida.
+        bool movingForAnimation = moveDirection.sqrMagnitude >= 0.01f && !isHittingWall;
+        float animationSpeed = !movingForAnimation ? 0f : (isRunning ? 1f : 0.5f);
+
+        if (hasSpeedParameter)
+            animator.SetFloat("Speed", animationSpeed, 0.10f, Time.deltaTime);
     }
 
     void CacheAnimatorParameters()
