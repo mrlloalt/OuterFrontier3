@@ -44,6 +44,9 @@ public sealed class CraftingSceneView : MonoBehaviour
     private float lastPageScale = -1f;
     private static readonly Vector2 DesignSize = new Vector2(1920f, 1080f);
 
+    // Fonte compartilhada com as falas do diálogo, inclusive quando definida no Inspector.
+    public TMP_FontAsset DialogueFont => textFont != null ? textFont : TMP_Settings.defaultFontAsset;
+
     public GameObject CreateInterface()
     {
         if (interfacePrefab == null) interfacePrefab = Resources.Load<GameObject>("UI/CraftingNpcUI");
