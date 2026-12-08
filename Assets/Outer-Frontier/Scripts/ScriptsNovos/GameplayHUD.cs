@@ -39,7 +39,7 @@ public class GameplayHUD : MonoBehaviour
 
     [Header("Retrato do player (dentro do anel)")]
     public Image portrait;
-    public Image staminaWindow;
+    public Image staminaRing;
 
     [Header("Hotbar")]
     public Image[] slotFrames;
@@ -88,13 +88,8 @@ public class GameplayHUD : MonoBehaviour
     void Awake()
     {
         ForceCanvasScale();
-        if (staminaWindow == null)
-        {
-            Transform statusPanel = transform.Find("StatusPanel");
-            Transform window = statusPanel != null ? statusPanel.Find("Window") : null;
-            if (window != null) staminaWindow = window.GetComponent<Image>();
-        }
         SetupHotbarShortcutButtons();
+        AlignStaminaRingToPortrait();
         if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
 
         oxygen.SetPercent(1f);
@@ -144,6 +139,27 @@ public class GameplayHUD : MonoBehaviour
         button.onClick.AddListener(action);
     }
 
+    void AlignStaminaRingToPortrait()
+    {
+        if (portrait == null || staminaRing == null) return;
+
+        RectTransform portraitHolder = portrait.rectTransform.parent as RectTransform;
+        if (portraitHolder == null) return;
+        RectTransform panel = portraitHolder.parent as RectTransform;
+        RectTransform ring = staminaRing.rectTransform;
+        if (panel == null || ring == null) return;
+
+        Vector3 centerWorld = portraitHolder.TransformPoint(portraitHolder.rect.center);
+        ring.transform.SetParent(panel, false);
+        ring.anchorMin = ring.anchorMax = new Vector2(0.5f, 0.5f);
+        ring.pivot = new Vector2(0.5f, 0.5f);
+        Vector3 centerInPanel = panel.InverseTransformPoint(centerWorld);
+        ring.anchoredPosition = new Vector2(centerInPanel.x - panel.rect.center.x - 18f, centerInPanel.y - panel.rect.center.y + 18f);
+        ring.sizeDelta = portraitHolder.rect.size + new Vector2(35f, 35f);
+        staminaRing.raycastTarget = false;
+        ring.SetSiblingIndex(Mathf.Min(portraitHolder.GetSiblingIndex() + 1, panel.childCount - 1));
+    }
+
     void Start()
     {
         if (canvasGroup != null) canvasGroup.alpha = 0f;
@@ -190,6 +206,7 @@ public class GameplayHUD : MonoBehaviour
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         ForceCanvasScale();
+        AlignStaminaRingToPortrait();
         UpdateSceneVisibility(scene);
 
         playerOxygen = null;
@@ -265,10 +282,8 @@ public class GameplayHUD : MonoBehaviour
         if (playerHunger != null) hunger.SetPercent(Percent(playerHunger.currentHunger, playerHunger.maxHunger));
         if (playerSanity != null) sanity.SetPercent(Percent(playerSanity.currentSanity, playerSanity.maxSanity));
 
-        if (playerMovement != null && staminaWindow != null)
-            staminaWindow.fillAmount = playerMovement.maxStamina > 0f
-                ? Mathf.Clamp01(playerMovement.currentStamina / playerMovement.maxStamina)
-                : 0f;
+        if (playerMovement != null && staminaRing != null)
+            staminaRing.fillAmount = playerMovement.currentStamina / playerMovement.maxStamina;
 
         UpdateItemNameFade();
     }
