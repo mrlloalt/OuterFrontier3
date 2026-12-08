@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class IsometricCamera : MonoBehaviour
 {
@@ -30,6 +31,11 @@ public class IsometricCamera : MonoBehaviour
     private ShadowCastingMode[] originalShadowModes = new ShadowCastingMode[0];
     private float[] currentAlphas = new float[0];
     private Bounds caveBounds;
+    private GameObject caveTriggerObject;
+    private Image caveDarknessImage;
+    private float caveDarknessAlpha;
+    [SerializeField, Range(0f, 0.85f)] private float caveDarknessStrength = 0.58f;
+    [SerializeField] private float caveDarknessFadeSpeed = 2.5f;
 
     void Awake()
     {
@@ -40,6 +46,8 @@ public class IsometricCamera : MonoBehaviour
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
         RestoreCaveMaterials();
+        if (caveTriggerObject != null) Destroy(caveTriggerObject);
+        if (caveDarknessImage != null) Destroy(caveDarknessImage.canvas.gameObject);
     }
 
     void Start()
@@ -52,6 +60,10 @@ public class IsometricCamera : MonoBehaviour
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         RestoreCaveMaterials();
+        if (caveTriggerObject != null) Destroy(caveTriggerObject);
+        if (caveDarknessImage != null) Destroy(caveDarknessImage.canvas.gameObject);
+        caveDarknessImage = null;
+        caveDarknessAlpha = 0f;
         target = null;
         FindTarget();
         FindCave();
@@ -110,6 +122,64 @@ public class IsometricCamera : MonoBehaviour
             fadeMaterials[i] = copies;
             caveRenderer.sharedMaterials = copies;
         }
+
+        if (hasBounds)
+        {
+            CreateCaveTrigger();
+            CreateCaveDarknessOverlay();
+        }
+    }
+
+    void CreateCaveTrigger()
+    {
+        caveTriggerObject = new GameObject("CaveInteriorTrigger");
+        caveTriggerObject.transform.position = caveBounds.center;
+        BoxCollider trigger = caveTriggerObject.AddComponent<BoxCollider>();
+        trigger.isTrigger = true;
+        trigger.size = caveBounds.size;
+        Rigidbody body = caveTriggerObject.AddComponent<Rigidbody>();
+        body.isKinematic = true;
+        body.useGravity = false;
+        caveTriggerObject.AddComponent<CaveZoneTrigger>().Initialize(this);
+    }
+
+    void CreateCaveDarknessOverlay()
+    {
+        GameObject canvasObject = new GameObject("CaveDarknessOverlay", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
+        Canvas canvas = canvasObject.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = -100;
+        CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+        GameObject imageObject = new GameObject("Darkness", typeof(RectTransform), typeof(Image));
+        imageObject.transform.SetParent(canvasObject.transform, false);
+        RectTransform rect = imageObject.GetComponent<RectTransform>();
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+        caveDarknessImage = imageObject.GetComponent<Image>();
+        caveDarknessImage.color = Color.black;
+        caveDarknessImage.raycastTarget = false;
+        CanvasGroup group = canvasObject.GetComponent<CanvasGroup>();
+        group.alpha = 0f;
+        group.blocksRaycasts = false;
+        group.interactable = false;
+    }
+
+    public void SetPlayerInsideCave(bool inside)
+    {
+        caveDarknessAlpha = inside ? caveDarknessStrength : 0f;
+    }
+
+    void UpdateCaveDarkness()
+    {
+        if (caveDarknessImage == null) return;
+        CanvasGroup group = caveDarknessImage.canvas.GetComponent<CanvasGroup>();
+        if (group != null)
+            group.alpha = Mathf.MoveTowards(group.alpha, caveDarknessAlpha, caveDarknessFadeSpeed * Time.unscaledDeltaTime);
     }
 
     void ConfigureTransparentMaterial(Material material)
@@ -143,6 +213,7 @@ public class IsometricCamera : MonoBehaviour
             transform.LookAt(target.position);
 
         UpdateCaveVisibility();
+        UpdateCaveDarkness();
     }
 
     void UpdateCaveVisibility()
@@ -155,7 +226,7 @@ public class IsometricCamera : MonoBehaviour
         if (playerDistance <= 0.01f) return;
 
         Ray cameraRay = new Ray(transform.position, toPlayer / playerDistance);
-        bool playerInsideCave = caveBounds.Contains(target.position);
+        bool playerInsideCave = caveDarknessAlpha > 0f;
         float step = caveFadeSpeed * Time.deltaTime;
 
         for (int i = 0; i < caveRenderers.Length; i++)
