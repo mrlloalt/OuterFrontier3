@@ -50,7 +50,11 @@ public sealed class QuestTrackerUI : MonoBehaviour
     private void OnEnable()
     {
         QuestManager.OnChanged += Refresh;
-        if (toggleButton != null) { toggleButton.onClick.RemoveListener(ToggleCollapsed); toggleButton.onClick.AddListener(ToggleCollapsed); }
+        if (toggleButton != null)
+        {
+            toggleButton.onClick.RemoveAllListeners();
+            toggleButton.onClick.AddListener(ToggleJournal);
+        }
         Refresh();
         ApplyCollapsedState();
     }
