@@ -128,10 +128,11 @@ public class MapBoundaryWarning : MonoBehaviour
         group.interactable = false;
 
         RectTransform rect = canvasObject.GetComponent<RectTransform>();
-        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = new Vector2(0f, -300f);
-        rect.sizeDelta = new Vector2(1700f, 180f);
+        // Fica logo acima da hotbar, próximo à linha de bateria da lanterna.
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+        rect.pivot = new Vector2(0.5f, 0f);
+        rect.anchoredPosition = new Vector2(0f, 275f);
+        rect.sizeDelta = new Vector2(1700f, 150f);
 
         warningText = canvasObject.GetComponent<TextMeshProUGUI>();
         CraftingSceneView dialogueView = FindAnyObjectByType<CraftingSceneView>();
