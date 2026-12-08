@@ -41,6 +41,10 @@ public sealed class QuestTrackerUI : MonoBehaviour
         }
         instance = this;
         DontDestroyOnLoad(gameObject);
+
+        // O diário completo usa os mesmos dados do rastreador compacto.
+        if (GetComponent<QuestJournalOverlay>() == null)
+            gameObject.AddComponent<QuestJournalOverlay>();
     }
 
     private void OnEnable()
@@ -108,7 +112,6 @@ public sealed class QuestTrackerUI : MonoBehaviour
         if (canvasGroup == null) return;
         bool hidden = SceneManager.GetActiveScene().name == SaveManager.MenuSceneName || GameOverManager.IsGameOver;
         if (hideInMenus) hidden |= PauseManager.IsPaused || InventoryUI.IsOpen || WalkieTalkieUI.IsOpen || CraftingNpc.IsMenuOpen || StorageChest.IsChestOpen;
-        if (!hidden && !KeyBindings.IsRebinding && KeyBindings.GetDown(GameAction.QuestJournal)) ToggleCollapsed();
         if (hideDuringFade && FadeManager.Instance != null && FadeManager.Instance.fadeImage != null)
             hidden |= FadeManager.Instance.fadeImage.color.a > 0.9f;
         canvasGroup.alpha = hidden ? 0f : 1f;
