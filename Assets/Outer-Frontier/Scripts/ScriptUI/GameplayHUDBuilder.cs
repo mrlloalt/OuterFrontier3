@@ -226,8 +226,9 @@ public static class GameplayHUDBuilder
         scaleOverride.match = 0.5f;
 
         CanvasGroup group = root.GetComponent<CanvasGroup>();
-        group.interactable = false;
-        group.blocksRaycasts = false;
+        // Os ícones laterais da hotbar são botões; o restante do HUD continua sem raycast.
+        group.interactable = true;
+        group.blocksRaycasts = true;
 
         GameplayHUD hud = root.GetComponent<GameplayHUD>();
         hud.canvasGroup = group;
@@ -341,12 +342,22 @@ public static class GameplayHUDBuilder
         {
             Image backpack = NewImage("BackpackIcon", hotbar, sprites["hud_icon_backpack"]);
             PlaceBottomCenter(backpack.rectTransform, BackpackIcon[0], BackpackIcon[1], BackpackIcon[2], BackpackIcon[3]);
+            backpack.raycastTarget = true;
+            Button backpackButton = backpack.gameObject.AddComponent<Button>();
+            backpackButton.targetGraphic = backpack;
+            backpackButton.transition = Selectable.Transition.None;
+            backpackButton.onClick.AddListener(hud.OpenInventoryFromIcon);
         }
 
         if (sprites.ContainsKey("hud_icon_radio"))
         {
             Image radio = NewImage("RadioIcon", hotbar, sprites["hud_icon_radio"]);
             PlaceBottomCenter(radio.rectTransform, RadioIcon[0], RadioIcon[1], RadioIcon[2], RadioIcon[3]);
+            radio.raycastTarget = true;
+            Button radioButton = radio.gameObject.AddComponent<Button>();
+            radioButton.targetGraphic = radio;
+            radioButton.transition = Selectable.Transition.None;
+            radioButton.onClick.AddListener(hud.OpenCommunicatorFromIcon);
         }
 
         return root;
