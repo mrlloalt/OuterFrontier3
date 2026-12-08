@@ -346,9 +346,13 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         button.colors = colors;
 
         TMP_Text label = CreateText("Label", rect, text,
-            new Vector2(10f, -4f), new Vector2(size.x - 20f, size.y - 8f), 23f, White, FontStyles.Normal);
+            new Vector2(0f, 0f), Vector2.zero, 23f, White, FontStyles.Normal);
+        label.rectTransform.anchorMin = Vector2.zero;
+        label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        label.rectTransform.offsetMin = new Vector2(28f, 0f);
+        label.rectTransform.offsetMax = new Vector2(-12f, 0f);
         label.alignment = TextAlignmentOptions.MidlineLeft;
-        label.margin = new Vector4(16f, 0f, 8f, 0f);
         return button;
     }
 
