@@ -232,8 +232,8 @@ public static class PlayerAnimationSetup
             useAutomaticThresholds = false
         };
 
-        // Keep the same thresholds used by PlayerMovement: 0 = idle, walkSpeed = walk,
-        // runSpeed = run. The tree blends between clips instead of hard-cutting states.
+        // Valores normalizados enviados por PlayerMovement: 0 = idle, 0.5 = walk, 1 = run.
+        // Isso mantém o mesmo comportamento nas cenas, mesmo com velocidades físicas diferentes.
         tree.AddChild(idle, 0f);
         tree.AddChild(walk, 0.5f);
         tree.AddChild(run, 1f);
@@ -247,6 +247,8 @@ public static class PlayerAnimationSetup
         AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().FirstOrDefault();
         if (clip == null)
             throw new InvalidOperationException("O FBX não contém um AnimationClip: " + path);
+        if (clip.length <= 0.01f)
+            throw new InvalidOperationException("O AnimationClip está vazio ou tem duração inválida: " + path);
         return clip;
     }
 
