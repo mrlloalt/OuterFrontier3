@@ -75,7 +75,9 @@ public sealed class QuestTrackerUI : MonoBehaviour
     private void ApplyCollapsedState()
     {
         if (panelRoot != null) panelRoot.SetActive(!collapsed);
-        if (toggleButton != null) toggleButton.gameObject.SetActive(!collapsed);
+        // O controle permanece visível para permitir reabrir o HUD minimizado.
+        if (toggleButton != null) toggleButton.gameObject.SetActive(true);
+        if (toggleLabel != null) toggleLabel.text = collapsed ? "›" : "⌄";
     }
 
     public void Refresh()
@@ -85,10 +87,10 @@ public sealed class QuestTrackerUI : MonoBehaviour
         bool allComplete = quest == null;
         if (quest == null && showLastCompletedQuest && journal.Quests.Count > 0)
             quest = journal.Quests[journal.Quests.Count - 1];
-        if (sectionText != null) sectionText.text = allComplete ? "MISSÕES CONCLUÍDAS" : "MISSÃO ATUAL";
-        if (!allComplete && quest != null && quest.actNumber > 0 && sectionText != null)
+        if (sectionText != null)
         {
-            sectionText.text = "ATO " + quest.actNumber;
+            sectionText.text = allComplete ? "MISSÕES CONCLUÍDAS" : "MISSÕES";
+            sectionText.color = new Color(0.94f, 0.93f, 0.89f, 1f);
         }
         if (titleText != null) titleText.text = quest != null ? quest.title : "Nenhuma missão ativa";
         if (descriptionText != null) descriptionText.text = quest != null ? quest.description : "";
