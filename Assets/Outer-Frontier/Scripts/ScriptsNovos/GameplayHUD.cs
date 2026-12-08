@@ -356,6 +356,24 @@ public class GameplayHUD : MonoBehaviour
         activeItemNameText.color = col;
     }
 
+    public void OpenInventoryFromIcon()
+    {
+        if (PauseManager.IsPaused || GameOverManager.IsGameOver ||
+            WalkieTalkieUI.IsOpen || QuestJournalOverlay.IsOpen ||
+            CraftingNpc.IsMenuOpen || StorageChest.IsChestOpen) return;
+
+        InventoryUI inventoryUI = FindFirstObjectByType<InventoryUI>();
+        if (inventoryUI != null && !InventoryUI.IsOpen)
+            inventoryUI.ToggleInventory();
+    }
+
+    public void OpenCommunicatorFromIcon()
+    {
+        WalkieTalkieUI communicator = FindFirstObjectByType<WalkieTalkieUI>();
+        if (communicator != null)
+            communicator.ToggleFromHUD();
+    }
+
     void FindPlayerStats()
     {
         if (playerOxygen != null && playerWarmth != null && playerHunger != null && playerSanity != null && playerMovement != null) return;
