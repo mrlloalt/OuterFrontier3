@@ -42,7 +42,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         bodyExpanded = false;
         bodyRoot.gameObject.SetActive(false);
         frameRoot.sizeDelta = new Vector2(430f, 82f);
-        headerLabel.text = "›   ▤   Missões";
+        headerLabel.text = "›   Missões";
     }
 
     private void OnEnable()
@@ -140,7 +140,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
     {
         bodyExpanded = expanded;
         if (bodyRoot != null) bodyRoot.gameObject.SetActive(expanded);
-        if (headerLabel != null) headerLabel.text = (expanded ? "⌄" : "›") + "   ▤   Missões";
+        if (headerLabel != null) headerLabel.text = (expanded ? "⌄" : "›") + "   Missões";
         if (frameRoot != null) frameRoot.sizeDelta = new Vector2(430f, expanded ? 500f : 82f);
     }
 
