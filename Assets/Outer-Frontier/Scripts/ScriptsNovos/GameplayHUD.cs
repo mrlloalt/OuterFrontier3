@@ -88,6 +88,7 @@ public class GameplayHUD : MonoBehaviour
     void Awake()
     {
         ForceCanvasScale();
+        SetupHotbarShortcutButtons();
         AlignStaminaRingToPortrait();
         if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
 
@@ -105,6 +106,37 @@ public class GameplayHUD : MonoBehaviour
             c.a = 0f;
             activeItemNameText.color = c;
         }
+    }
+
+    void SetupHotbarShortcutButtons()
+    {
+        if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
+        if (canvasGroup != null)
+        {
+            canvasGroup.interactable = true;
+            canvasGroup.blocksRaycasts = true;
+        }
+
+        Transform hotbar = transform.Find("Hotbar");
+        if (hotbar == null) return;
+
+        SetupShortcutButton(hotbar.Find("BackpackIcon"), OpenInventoryFromIcon);
+        SetupShortcutButton(hotbar.Find("RadioIcon"), OpenCommunicatorFromIcon);
+    }
+
+    void SetupShortcutButton(Transform target, UnityEngine.Events.UnityAction action)
+    {
+        if (target == null) return;
+        Image image = target.GetComponent<Image>();
+        if (image == null) return;
+
+        image.raycastTarget = true;
+        Button button = target.GetComponent<Button>();
+        if (button == null) button = target.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        button.transition = Selectable.Transition.None;
+        button.onClick.RemoveListener(action);
+        button.onClick.AddListener(action);
     }
 
     void AlignStaminaRingToPortrait()
@@ -363,7 +395,7 @@ public class GameplayHUD : MonoBehaviour
             CraftingNpc.IsMenuOpen || StorageChest.IsChestOpen) return;
 
         InventoryUI inventoryUI = FindFirstObjectByType<InventoryUI>();
-        if (inventoryUI != null && !InventoryUI.IsOpen)
+        if (inventoryUI != null)
             inventoryUI.ToggleInventory();
     }
 
