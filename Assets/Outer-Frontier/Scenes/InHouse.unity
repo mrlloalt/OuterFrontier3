@@ -6421,13 +6421,7 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.x
       value: -19
       objectReference: {fileID: 0}
-    - target: {fileID: 3714603055702001653, guid: 845a73b0edd1ac14bb58c4c799d90359, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: -1080
       objectReference: {fileID: 0}
-    - target: {fileID: 3714603055702001653, guid: 845a73b0edd1ac14bb58c4c799d90359, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: 493
       objectReference: {fileID: 0}
     - target: {fileID: 4050970801353232739, guid: 845a73b0edd1ac14bb58c4c799d90359, type: 3}
       propertyPath: m_fontSize
