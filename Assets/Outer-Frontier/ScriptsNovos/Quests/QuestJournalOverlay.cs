@@ -76,7 +76,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
     private void BuildInterface()
     {
         overlay = CreateUIObject("QuestJournalOverlay", transform, Vector2.zero, Vector2.one,
-            Vector2.zero, Vector2.zero);
+            Vector2.zero, Vector2.zero).gameObject;
         Image dim = overlay.AddComponent<Image>();
         dim.color = new Color(0f, 0f, 0f, 0.76f);
         dim.raycastTarget = true;
