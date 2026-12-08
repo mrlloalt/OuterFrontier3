@@ -5,19 +5,22 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Abre uma pergunta de diálogo ao jogador quando ele entra no marcador LimiteFloresta.
+/// Reutiliza o prefab de diálogo do Adulto para perguntar se o jogador deseja entrar na floresta.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class ForestBoundaryDialogue : MonoBehaviour
 {
-    [Header("Diálogo")]
+    [Header("Diálogo do Adulto")]
     [SerializeField] private string speakerName = "ADULTO";
     [SerializeField, TextArea(2, 3)] private string question = "O caminho à frente leva à floresta. Quer ir agora?";
     [SerializeField] private string forestSceneName = "Forest";
 
     private bool dialogueOpen;
     private bool hasAskedThisVisit;
+    private GameObject dialogueInstance;
     private Canvas dialogueCanvas;
+    private CanvasGroup dialogueGroup;
+    private TextMeshProUGUI dialogueText;
     private CursorLockMode previousCursorLock;
     private bool previousCursorVisible;
 
@@ -40,64 +43,85 @@ public sealed class ForestBoundaryDialogue : MonoBehaviour
     {
         if (dialogueOpen) return;
 
+        if (!CreateDialogueUI())
+        {
+            Debug.LogError("[ForestBoundaryDialogue] Não foi possível carregar a UI original do Adulto.");
+            hasAskedThisVisit = false;
+            return;
+        }
+
         dialogueOpen = true;
-        PlayerMovement.SetControlsLocked(true);
         previousCursorLock = Cursor.lockState;
         previousCursorVisible = Cursor.visible;
+
+        PlayerMovement.SetControlsLocked(true);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
-        CreateDialogueUI();
+        dialogueText.text = question;
+        dialogueGroup.alpha = 1f;
+        dialogueGroup.interactable = true;
+        dialogueGroup.blocksRaycasts = true;
         dialogueCanvas.enabled = true;
+        dialogueInstance.SetActive(true);
     }
 
-    private void CreateDialogueUI()
+    private bool CreateDialogueUI()
     {
-        if (dialogueCanvas != null) return;
+        if (dialogueInstance != null) return true;
 
-        GameObject canvasObject = new GameObject("ForestBoundaryDialogueCanvas",
-            typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        dialogueCanvas = canvasObject.GetComponent<Canvas>();
+        // Este é o mesmo prefab usado pelo AdultStatusManager para as falas automáticas.
+        GameObject prefab = Resources.Load<GameObject>("UI/AdultAutomaticDialogue");
+        if (prefab == null)
+            return false;
+
+        dialogueInstance = Instantiate(prefab);
+        dialogueInstance.name = "AdultForestChoiceDialogue";
+
+        // O prefab original mantém seu painel, cores, tipografia e identificação do Adulto.
+        // Corrige a escala zero serializada no root do prefab para exibi-lo normalmente.
+        dialogueInstance.transform.localScale = Vector3.one;
+
+        dialogueCanvas = dialogueInstance.GetComponent<Canvas>();
+        AdultDialogueUIReferences references = dialogueInstance.GetComponent<AdultDialogueUIReferences>();
+        if (dialogueCanvas == null || references == null ||
+            references.canvasGroup == null || references.dialogueText == null)
+        {
+            Destroy(dialogueInstance);
+            dialogueInstance = null;
+            return false;
+        }
+
+        dialogueGroup = references.canvasGroup;
+        dialogueText = references.dialogueText;
         dialogueCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        dialogueCanvas.overrideSorting = true;
         dialogueCanvas.sortingOrder = 320;
 
-        CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        TextMeshProUGUI adultName = dialogueInstance.transform.Find("DialoguePanel/AdultName")
+            ?.GetComponent<TextMeshProUGUI>();
+        if (adultName != null)
+            adultName.text = speakerName;
 
-        RectTransform root = canvasObject.GetComponent<RectTransform>();
-        root.anchorMin = Vector2.zero;
-        root.anchorMax = Vector2.one;
-        root.offsetMin = Vector2.zero;
-        root.offsetMax = Vector2.zero;
+        RectTransform panel = dialogueText.transform.parent as RectTransform;
+        if (panel == null)
+            return false;
 
-        GameObject panel = CreateUIObject("DialoguePanel", root);
-        RectTransform panelRect = panel.GetComponent<RectTransform>();
-        panelRect.anchorMin = new Vector2(0.5f, 1f);
-        panelRect.anchorMax = new Vector2(0.5f, 1f);
-        panelRect.pivot = new Vector2(0.5f, 1f);
-        panelRect.anchoredPosition = new Vector2(0f, -55f);
-        panelRect.sizeDelta = new Vector2(1120f, 300f);
+        // Aumenta o painel original apenas o suficiente para acomodar as duas escolhas.
+        panel.sizeDelta = new Vector2(panel.sizeDelta.x, 230f);
 
-        Image panelImage = panel.AddComponent<Image>();
-        panelImage.color = new Color(0.035f, 0.045f, 0.055f, 0.94f);
+        RectTransform messageRect = dialogueText.rectTransform;
+        messageRect.anchorMin = Vector2.zero;
+        messageRect.anchorMax = Vector2.one;
+        messageRect.offsetMin = new Vector2(18f, 72f);
+        messageRect.offsetMax = new Vector2(-18f, -48f);
+        dialogueText.alignment = TextAlignmentOptions.Center;
+        dialogueText.textWrappingMode = TextWrappingModes.Normal;
 
-        TextMeshProUGUI speaker = CreateText("Speaker", panelRect, speakerName, 30f,
-            FontStyles.Bold, new Color(0.85f, 0.76f, 0.55f));
-        SetRect(speaker.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-            new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(1000f, 48f));
-
-        TextMeshProUGUI message = CreateText("Question", panelRect, question, 36f,
-            FontStyles.Normal, Color.white);
-        SetRect(message.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(0.5f, 0.5f), new Vector2(0f, 18f), new Vector2(1040f, 100f));
-        message.alignment = TextAlignmentOptions.Center;
-
-        Button yesButton = CreateChoiceButton("SimButton", panelRect, "SIM", new Vector2(-150f, -105f));
+        Button yesButton = CreateChoiceButton(panel, "ForestYesButton", "SIM", -118f);
         yesButton.onClick.AddListener(ChooseYes);
 
-        Button noButton = CreateChoiceButton("NoButton", panelRect, "NÃO", new Vector2(150f, -105f));
+        Button noButton = CreateChoiceButton(panel, "ForestNoButton", "NÃO", 118f);
         noButton.onClick.AddListener(ChooseNo);
 
         if (EventSystem.current == null)
@@ -107,76 +131,61 @@ public sealed class ForestBoundaryDialogue : MonoBehaviour
             DontDestroyOnLoad(eventSystem);
         }
 
+        dialogueGroup.alpha = 0f;
+        dialogueGroup.interactable = false;
+        dialogueGroup.blocksRaycasts = false;
         dialogueCanvas.enabled = false;
+        dialogueInstance.SetActive(false);
+        return true;
     }
 
-    private Button CreateChoiceButton(string objectName, RectTransform parent, string label, Vector2 position)
+    private Button CreateChoiceButton(RectTransform parent, string objectName, string label, float x)
     {
-        GameObject buttonObject = CreateUIObject(objectName, parent);
+        GameObject buttonObject = new GameObject(objectName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        buttonObject.transform.SetParent(parent, false);
+
         RectTransform rect = buttonObject.GetComponent<RectTransform>();
         rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
         rect.pivot = new Vector2(0.5f, 0f);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = new Vector2(230f, 66f);
+        rect.anchoredPosition = new Vector2(x, 10f);
+        rect.sizeDelta = new Vector2(210f, 48f);
 
-        Image image = buttonObject.AddComponent<Image>();
-        image.color = new Color(0.18f, 0.22f, 0.25f, 1f);
+        Image image = buttonObject.GetComponent<Image>();
+        image.color = new Color(0.12f, 0.19f, 0.25f, 1f);
 
-        Button button = buttonObject.AddComponent<Button>();
+        Button button = buttonObject.GetComponent<Button>();
         ColorBlock colors = button.colors;
-        colors.normalColor = new Color(0.22f, 0.27f, 0.3f, 1f);
-        colors.highlightedColor = new Color(0.34f, 0.4f, 0.43f, 1f);
-        colors.pressedColor = new Color(0.12f, 0.16f, 0.18f, 1f);
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(0.82f, 0.9f, 1f, 1f);
+        colors.pressedColor = new Color(0.65f, 0.76f, 0.85f, 1f);
         button.colors = colors;
 
-        TextMeshProUGUI text = CreateText("Label", rect, label, 30f, FontStyles.Bold, Color.white);
-        SetRect(text.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-            Vector2.zero, Vector2.zero);
+        GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+        labelObject.transform.SetParent(buttonObject.transform, false);
+        RectTransform labelRect = labelObject.GetComponent<RectTransform>();
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = Vector2.one;
+        labelRect.offsetMin = Vector2.zero;
+        labelRect.offsetMax = Vector2.zero;
+
+        TextMeshProUGUI text = labelObject.GetComponent<TextMeshProUGUI>();
+        text.font = dialogueText.font;
+        text.fontSharedMaterial = dialogueText.fontSharedMaterial;
+        text.fontSize = 22f;
+        text.fontStyle = FontStyles.Bold;
+        text.color = Color.white;
         text.alignment = TextAlignmentOptions.Center;
+        text.text = label;
         text.raycastTarget = false;
+
         return button;
-    }
-
-    private static GameObject CreateUIObject(string objectName, Transform parent)
-    {
-        GameObject obj = new GameObject(objectName, typeof(RectTransform));
-        obj.transform.SetParent(parent, false);
-        return obj;
-    }
-
-    private static TextMeshProUGUI CreateText(string objectName, Transform parent, string value,
-        float fontSize, FontStyles style, Color color)
-    {
-        GameObject obj = CreateUIObject(objectName, parent);
-        TextMeshProUGUI text = obj.AddComponent<TextMeshProUGUI>();
-        text.font = TMP_Settings.defaultFontAsset;
-        text.text = value;
-        text.fontSize = fontSize;
-        text.fontStyle = style;
-        text.color = color;
-        text.alignment = TextAlignmentOptions.Center;
-        text.textWrappingMode = TextWrappingModes.Normal;
-        return text;
-    }
-
-    private static void SetRect(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax,
-        Vector2 pivot, Vector2 position, Vector2 size)
-    {
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot = pivot;
-        rect.anchoredPosition = position;
-        rect.sizeDelta = size;
     }
 
     private void ChooseYes()
     {
         if (!dialogueOpen) return;
 
-        dialogueOpen = false;
-        if (dialogueCanvas != null) dialogueCanvas.enabled = false;
-        RestorePlayerControls();
-
+        CloseDialogue();
         if (SceneLoader.Instance != null)
             SceneLoader.Instance.LoadScene(forestSceneName, "Player");
         else
@@ -186,14 +195,24 @@ public sealed class ForestBoundaryDialogue : MonoBehaviour
     private void ChooseNo()
     {
         if (!dialogueOpen) return;
-
-        dialogueOpen = false;
-        if (dialogueCanvas != null) dialogueCanvas.enabled = false;
-        RestorePlayerControls();
+        CloseDialogue();
     }
 
-    private void RestorePlayerControls()
+    private void CloseDialogue()
     {
+        dialogueOpen = false;
+
+        if (dialogueGroup != null)
+        {
+            dialogueGroup.alpha = 0f;
+            dialogueGroup.interactable = false;
+            dialogueGroup.blocksRaycasts = false;
+        }
+        if (dialogueCanvas != null)
+            dialogueCanvas.enabled = false;
+        if (dialogueInstance != null)
+            dialogueInstance.SetActive(false);
+
         PlayerMovement.SetControlsLocked(false);
         Cursor.lockState = previousCursorLock;
         Cursor.visible = previousCursorVisible;
@@ -201,7 +220,14 @@ public sealed class ForestBoundaryDialogue : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (dialogueOpen) RestorePlayerControls();
-        if (dialogueCanvas != null) Destroy(dialogueCanvas.gameObject);
+        if (dialogueOpen)
+        {
+            PlayerMovement.SetControlsLocked(false);
+            Cursor.lockState = previousCursorLock;
+            Cursor.visible = previousCursorVisible;
+        }
+
+        if (dialogueInstance != null)
+            Destroy(dialogueInstance);
     }
 }
