@@ -155,7 +155,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         if (PauseManager.IsPaused || GameOverManager.IsGameOver ||
             SceneManager.GetActiveScene().name == SaveManager.MenuSceneName ||
             InventoryUI.IsOpen || WalkieTalkieUI.IsOpen || CraftingNpc.IsMenuOpen ||
-            StorageChest.IsChestOpen) return;
+            StorageChest.IsChestOpen || PlayerMovement.ControlsLocked) return;
 
         previousTimeScale = Time.timeScale;
         previousCursorLock = Cursor.lockState;
