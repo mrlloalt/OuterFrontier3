@@ -113,6 +113,11 @@ public class Flashlight : MonoBehaviour
 
     void Update()
     {
+        // O estado de desbloqueio da introdução é a fonte de verdade.
+        // Evita que o bloqueio estático fique preso após a sequência.
+        if (!CanUse && StoryIntroManager.HasFinishedIntro)
+            CanUse = true;
+
         if (GameOverManager.IsGameOver || PauseManager.IsPaused) return;
 
         if (KeyBindings.GetDown(GameAction.Flashlight)) Toggle();
@@ -153,17 +158,30 @@ public class Flashlight : MonoBehaviour
 
     public void Toggle()
     {
-        if (!CanUse) return; // NOVO: Checa se pode ligar
+        // Recupera o desbloqueio caso a cena tenha mantido o estado estático antigo.
+        if (!CanUse && StoryIntroManager.HasFinishedIntro)
+            CanUse = true;
 
-        if (IsOn) ForceOff();
-        else
+        if (!CanUse || GameOverManager.IsGameOver || PauseManager.IsPaused) return;
+
+        if (IsOn)
         {
-            if (currentBattery <= 0f) return;
-            IsOn = true;
+            ForceOff();
+            return;
+        }
+
+        if (currentBattery <= 0f) return;
+
+        // Reanexa a luz à mão ao ligar, independentemente da ordem de Start() na cena.
+        AttachLightToHand();
+        IsOn = true;
+        if (spotLight != null)
+        {
+            spotLight.gameObject.SetActive(true);
             spotLight.enabled = true;
             spotLight.intensity = baseIntensity;
-            NotifyPlayer();
         }
+        NotifyPlayer();
     }
 
     public void TurnOff()
