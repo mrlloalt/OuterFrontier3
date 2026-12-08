@@ -53,7 +53,7 @@ public static class PlayerAnimationSetup
     [MenuItem("Tools/Outer Frontier/Apply Player Animations to 4 Scenes")]
     public static void ApplyToFourScenes()
     {
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWants())
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             return;
 
         SceneSetup[] previousSetup = EditorSceneManager.GetSceneManagerSetup();
