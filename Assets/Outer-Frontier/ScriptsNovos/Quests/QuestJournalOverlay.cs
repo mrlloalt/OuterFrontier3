@@ -26,6 +26,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
     private TMP_Text detailStatus;
     private Sprite dialogueBrush;
     private Sprite optionBrush;
+    private Sprite panelBrush;
     private int selectedIndex = -1;
     private readonly List<GameObject> missionRows = new List<GameObject>();
     private readonly List<GameObject> objectiveRows = new List<GameObject>();
@@ -37,6 +38,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
     {
         dialogueBrush = Resources.Load<Sprite>("UI/Crafting/DialogueBrush");
         optionBrush = Resources.Load<Sprite>("UI/Crafting/OptionBrush");
+        panelBrush = Resources.Load<Sprite>("UI/HUD/hud_inventory_window");
         BuildInterface();
         overlay.SetActive(false);
     }
@@ -86,8 +88,8 @@ public sealed class QuestJournalOverlay : MonoBehaviour
             new Vector2(0.5f, 0.5f), Vector2.zero);
         frame.sizeDelta = new Vector2(1480f, 820f);
         Image frameImage = frame.gameObject.AddComponent<Image>();
-        frameImage.sprite = dialogueBrush;
-        frameImage.color = dialogueBrush != null ? Color.white : PanelBlack;
+        frameImage.sprite = panelBrush != null ? panelBrush : dialogueBrush;
+        frameImage.color = frameImage.sprite != null ? Color.white : PanelBlack;
         frameImage.type = Image.Type.Simple;
         frameImage.raycastTarget = true;
 
@@ -153,7 +155,9 @@ public sealed class QuestJournalOverlay : MonoBehaviour
     private void Open()
     {
         if (PauseManager.IsPaused || GameOverManager.IsGameOver ||
-            SceneManager.GetActiveScene().name == SaveManager.MenuSceneName) return;
+            SceneManager.GetActiveScene().name == SaveManager.MenuSceneName ||
+            InventoryUI.IsOpen || WalkieTalkieUI.IsOpen || CraftingNpc.IsMenuOpen ||
+            StorageChest.IsChestOpen) return;
 
         previousTimeScale = Time.timeScale;
         previousCursorLock = Cursor.lockState;
