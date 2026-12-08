@@ -49936,6 +49936,14 @@ PrefabInstance:
       propertyPath: flashlight
       value: 
       objectReference: {fileID: 290647573}
+    - target: {fileID: 3714603055702001653, guid: 845a73b0edd1ac14bb58c4c799d90359, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: -1084
+      objectReference: {fileID: 0}
+    - target: {fileID: 3714603055702001653, guid: 845a73b0edd1ac14bb58c4c799d90359, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 490
+      objectReference: {fileID: 0}
     - target: {fileID: 5701099660002806946, guid: 845a73b0edd1ac14bb58c4c799d90359, type: 3}
       propertyPath: m_Pivot.x
       value: 0
