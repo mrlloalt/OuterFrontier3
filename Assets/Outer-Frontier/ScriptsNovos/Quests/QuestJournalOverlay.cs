@@ -20,6 +20,7 @@ public sealed class QuestJournalOverlay : MonoBehaviour
     private static readonly Color RowBlack = new Color(0.12f, 0.12f, 0.13f, 0.96f);
 
     private GameObject overlay;
+    private CanvasGroup overlayCanvasGroup;
     private RectTransform missionListContent;
     private RectTransform objectiveListContent;
     private TMP_Text detailTitle;
@@ -30,15 +31,14 @@ public sealed class QuestJournalOverlay : MonoBehaviour
     private int selectedIndex = -1;
     private readonly List<GameObject> missionRows = new List<GameObject>();
     private readonly List<GameObject> objectiveRows = new List<GameObject>();
-    private float previousTimeScale = 1f;
     private CursorLockMode previousCursorLock;
-    private bool previousCursorVisible;
 
     private void Awake()
     {
         dialogueBrush = Resources.Load<Sprite>("UI/Crafting/DialogueBrush");
         optionBrush = Resources.Load<Sprite>("UI/Crafting/OptionBrush");
         BuildInterface();
+        overlayCanvasGroup = overlay.AddComponent<CanvasGroup>();
         overlay.SetActive(true);
         bodyExpanded = false;
         bodyRoot.gameObject.SetActive(false);
@@ -60,11 +60,15 @@ public sealed class QuestJournalOverlay : MonoBehaviour
 
     private void Update()
     {
-        if (IsOpen && PauseManager.IsPaused)
+        // O inventário fica visualmente acima do diário, mas o diário continua aberto.
+        bool coveredByInventory = InventoryUI.IsOpen;
+        if (overlayCanvasGroup != null)
         {
-            Close();
-            return;
+            overlayCanvasGroup.alpha = coveredByInventory ? 0f : 1f;
+            overlayCanvasGroup.interactable = !coveredByInventory;
+            overlayCanvasGroup.blocksRaycasts = !coveredByInventory;
         }
+        if (coveredByInventory || PauseManager.IsPaused) return;
 
         if (KeyBindings.IsRebinding || KeyBindings.RebindEndedThisFrame) return;
         if (!KeyBindings.GetDown(GameAction.QuestJournal)) return;
@@ -188,12 +192,9 @@ public sealed class QuestJournalOverlay : MonoBehaviour
             InventoryUI.IsOpen || WalkieTalkieUI.IsOpen || CraftingNpc.IsMenuOpen ||
             StorageChest.IsChestOpen || PlayerMovement.ControlsLocked) return;
 
-        previousTimeScale = Time.timeScale;
         previousCursorLock = Cursor.lockState;
-        previousCursorVisible = Cursor.visible;
         IsOpen = true;
         SetBodyExpanded(true);
-        Time.timeScale = 0f;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         overlay.SetActive(true);
@@ -208,9 +209,8 @@ public sealed class QuestJournalOverlay : MonoBehaviour
         SetBodyExpanded(false);
         if (!PauseManager.IsPaused)
         {
-            Time.timeScale = previousTimeScale;
             Cursor.lockState = previousCursorLock;
-            Cursor.visible = previousCursorVisible;
+            Cursor.visible = true;
         }
     }
 
