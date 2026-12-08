@@ -125,60 +125,60 @@ public static class PlayerAnimationSetup
         AnimationClip deathClip = LoadClip("sem lanterna - morte.fbx");
 
         AnimatorStateMachine machine = controller.layers[0].stateMachine;
-        AnimatorState idleOff = AddState(machine, "Idle", idleOffClip, new Vector3(0, 50, 0));
-        AnimatorState walkOff = AddState(machine, "Walk", walkOffClip, new Vector3(250, 50, 0));
-        AnimatorState runOff = AddState(machine, "Run", runOffClip, new Vector3(500, 50, 0));
-        AnimatorState idleOn = AddState(machine, "Idle (Lantern)", idleOnClip, new Vector3(0, 250, 0));
-        AnimatorState walkOn = AddState(machine, "Walk (Lantern)", walkOnClip, new Vector3(250, 250, 0));
-        AnimatorState runOn = AddState(machine, "Run (Lantern)", runOnClip, new Vector3(500, 250, 0));
-        AnimatorState pickup = AddState(machine, "Pick Up Lantern", pickupClip, new Vector3(250, 430, 0));
-        AnimatorState death = AddState(machine, "Death", deathClip, new Vector3(500, 430, 0));
-        machine.defaultState = idleOff;
 
-        AddSpeedRange(idleOff, walkOff, 0.1f, RunTransitionThreshold);
-        AddSpeedGreater(idleOff, runOff, RunTransitionThreshold);
-        AddLanternState(idleOff, idleOn, true);
+        BlendTree locomotionOff = CreateLocomotionBlendTree(
+            controller, "Locomotion (No Lantern)", idleOffClip, walkOffClip, runOffClip);
+        BlendTree locomotionOn = CreateLocomotionBlendTree(
+            controller, "Locomotion (Lantern)", idleOnClip, walkOnClip, runOnClip);
 
+        AnimatorState noLantern = AddState(machine, "Locomotion", locomotionOff, new Vector3(100, 100, 0));
+        AnimatorState withLantern = AddState(machine, "Locomotion (Lantern)", locomotionOn, new Vector3(420, 100, 0));
+        AnimatorState pickup = AddState(machine, "Pick Up Lantern", pickupClip, new Vector3(260, 330, 0));
+        AnimatorState death = AddState(machine, "Death", deathClip, new Vector3(600, 330, 0));
+        machine.defaultState = noLantern;
 
-        AddSpeedLess(walkOff, idleOff, 0.1f, true);
-        AddSpeedGreater(walkOff, runOff, RunTransitionThreshold);
-        AddLanternState(walkOff, walkOn, true);
-
-        AddSpeedLess(runOff, idleOff, 0.1f, true);
-        AddSpeedRange(runOff, walkOff, 0.1f, RunTransitionThreshold);
-        AddLanternState(runOff, runOn, true);
-
-        AddLanternState(idleOn, idleOff, false);
-        AddSpeedRange(idleOn, walkOn, 0.1f, RunTransitionThreshold);
-        AddSpeedGreater(idleOn, runOn, RunTransitionThreshold);
-
-        AddSpeedLess(walkOn, idleOn, 0.1f, true);
-        AddSpeedGreater(walkOn, runOn, RunTransitionThreshold);
-        AddLanternState(walkOn, walkOff, false);
-
-        AddSpeedLess(runOn, idleOn, 0.1f, true);
-        AddSpeedRange(runOn, walkOn, 0.1f, RunTransitionThreshold);
-        AddLanternState(runOn, runOff, false);
+        AddLanternState(noLantern, withLantern, true);
+        AddLanternState(withLantern, noLantern, false);
 
         AnimatorStateTransition pickupAny = machine.AddAnyStateTransition(pickup);
-        ConfigureTransition(pickupAny, 0.05f, false);
+        ConfigureTransition(pickupAny, 0.08f, false);
         pickupAny.AddCondition(AnimatorConditionMode.If, 0, "PickupLantern");
 
         AnimatorStateTransition deathAny = machine.AddAnyStateTransition(death);
         ConfigureTransition(deathAny, 0.08f, false);
         deathAny.AddCondition(AnimatorConditionMode.If, 0, "Die");
 
-        AnimatorStateTransition pickupToLanternIdle = pickup.AddTransition(idleOn);
-        ConfigureTransition(pickupToLanternIdle, 0.12f, true);
-        pickupToLanternIdle.AddCondition(AnimatorConditionMode.If, 0, "LanternOn");
+        AnimatorStateTransition pickupToNoLantern = pickup.AddTransition(noLantern);
+        ConfigureTransition(pickupToNoLantern, 0.12f, true);
+        pickupToNoLantern.AddCondition(AnimatorConditionMode.IfNot, 0, "LanternOn");
 
-        AnimatorStateTransition pickupToIdle = pickup.AddTransition(idleOff);
-        ConfigureTransition(pickupToIdle, 0.12f, true);
-        pickupToIdle.AddCondition(AnimatorConditionMode.IfNot, 0, "LanternOn");
+        AnimatorStateTransition pickupToLantern = pickup.AddTransition(withLantern);
+        ConfigureTransition(pickupToLantern, 0.12f, true);
+        pickupToLantern.AddCondition(AnimatorConditionMode.If, 0, "LanternOn");
 
         EditorUtility.SetDirty(controller);
         AssetDatabase.SaveAssets();
         return controller;
+    }
+
+    private static BlendTree CreateLocomotionBlendTree(
+        AnimatorController controller, string name, AnimationClip idle, AnimationClip walk, AnimationClip run)
+    {
+        BlendTree tree = new BlendTree
+        {
+            name = name,
+            blendType = BlendTreeType.Simple1D,
+            blendParameter = "Speed",
+            useAutomaticThresholds = false
+        };
+
+        // Keep the same thresholds used by PlayerMovement: 0 = idle, walkSpeed = walk,
+        // runSpeed = run. The tree blends between clips instead of hard-cutting states.
+        tree.AddChild(idle, 0f);
+        tree.AddChild(walk, 1000f);
+        tree.AddChild(run, 2000f);
+        AssetDatabase.AddObjectToAsset(tree, controller);
+        return tree;
     }
 
     private static AnimationClip LoadClip(string fileName)
@@ -190,11 +190,11 @@ public static class PlayerAnimationSetup
         return clip;
     }
 
-    private static AnimatorState AddState(AnimatorStateMachine machine, string name, AnimationClip clip, Vector3 position)
+    private static AnimatorState AddState(AnimatorStateMachine machine, string name, Motion motion, Vector3 position)
     {
-        if (clip == null) throw new InvalidOperationException("AnimationClip ausente para o estado " + name);
+        if (motion == null) throw new InvalidOperationException("Motion ausente para o estado " + name);
         AnimatorState state = machine.AddState(name, position);
-        state.motion = clip;
+        state.motion = motion;
         state.writeDefaultValues = true;
         return state;
     }
@@ -243,7 +243,9 @@ public static class PlayerAnimationSetup
 
     private static void AddLanternState(AnimatorState from, AnimatorState to, bool lanternOn)
     {
-        AddTransition(from, to).AddCondition(
+        AnimatorStateTransition transition = AddTransition(from, to);
+        ConfigureTransition(transition, 0.18f, false);
+        transition.AddCondition(
             lanternOn ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0, "LanternOn");
     }
 
