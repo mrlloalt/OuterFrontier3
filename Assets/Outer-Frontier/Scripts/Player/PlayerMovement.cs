@@ -301,7 +301,7 @@ public class PlayerMovement : MonoBehaviour
         float animationSpeed = !movingForAnimation ? 0f : (isRunning ? 1f : 0.5f);
 
         if (hasSpeedParameter)
-            animator.SetFloat("Speed", animationSpeed, 0.10f, Time.deltaTime);
+            animator.SetFloat("Speed", animationSpeed);
     }
 
     void CacheAnimatorParameters()
