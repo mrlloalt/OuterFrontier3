@@ -584,7 +584,7 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
@@ -2806,7 +2806,7 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
@@ -5143,6 +5143,7 @@ GameObject:
   - component: {fileID: 290647575}
   - component: {fileID: 290647576}
   - component: {fileID: 290647577}
+  - component: {fileID: 1999999001}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -27382,7 +27383,7 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
@@ -51087,3 +51088,23 @@ SceneRoots:
   - {fileID: 1702529619}
   - {fileID: 1955652806}
   - {fileID: 6586097}
+
+--- !u!114 &1999999001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 290647556}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4b7c3f8a2e64f1b9c0d7a6e5f321abc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MapBoundaryWarning
+  minX: -42202
+  maxX: 39615
+  minZ: -18364
+  warningBlinks: 3
+  blinkHalfDuration: 0.25
+  returnTime: 5
+  warningMessage: "PERIGO: VOCÊ ESTÁ SAINDO DA ÁREA SEGURA!"
