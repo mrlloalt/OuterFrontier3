@@ -28,7 +28,7 @@ public static class PlayerAnimationSetup
         "Assets/Outer-Frontier/Scenes/SampleScene.unity"
     };
 
-    private const string AutoApplyVersion = "2026-12-08-player-animation-textures-01";
+    private const string AutoApplyVersion = "2026-12-08-player-animation-rebuild-hotfix-01";
     private const string AutoApplyPreferenceKey = "OuterFrontier.PlayerAnimationSetup.Version";
 
     // O código que gera o AnimatorController não altera o .controller automaticamente.
@@ -387,6 +387,7 @@ public static class PlayerAnimationSetup
             animator.avatar = idleAvatar;
         animator.avatar = idleAvatar;
         animator.runtimeAnimatorController = controller;
+        animator.Rebind();
         animator.applyRootMotion = false;
         animator.updateMode = AnimatorUpdateMode.Normal;
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
