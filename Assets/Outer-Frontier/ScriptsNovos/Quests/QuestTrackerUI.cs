@@ -23,13 +23,13 @@ public sealed class QuestTrackerUI : MonoBehaviour
     public bool showLastCompletedQuest = true;
 
     private static QuestTrackerUI instance;
-    private static bool collapsed;
+    private static bool collapsed = true;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
         instance = null;
-        collapsed = false;
+        collapsed = true;
     }
 
     private void Awake()
