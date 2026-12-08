@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 [RequireComponent(typeof(Collider))]
 public class StorageChest : MonoBehaviour, IInteractable
@@ -13,6 +14,10 @@ public class StorageChest : MonoBehaviour, IInteractable
     private static StorageChest activeChest;
 
     private bool playerInRange;
+
+    // O baú fica bloqueado somente na primeira passagem pela cabana.
+    private bool IsBlockedByIntro =>
+        SceneManager.GetActiveScene().name == "InHouse" && !StoryIntroManager.CabinExited;
     private PlayerInventory playerInventory;
     private PlayerMovement playerMovement;
     private bool movementWasEnabled;
@@ -42,6 +47,8 @@ public class StorageChest : MonoBehaviour, IInteractable
 
     public void Interact()
     {
+        if (IsBlockedByIntro) return;
+
         if (playerInRange && !IsChestOpen)
         {
             OpenChest();
@@ -50,7 +57,7 @@ public class StorageChest : MonoBehaviour, IInteractable
 
     public void OpenChest()
     {
-        if (playerInventory == null || IsChestOpen) return;
+        if (IsBlockedByIntro || playerInventory == null || IsChestOpen) return;
 
         activeChest = this;
         IsChestOpen = true;
@@ -83,7 +90,7 @@ public class StorageChest : MonoBehaviour, IInteractable
         playerInventory = other.GetComponentInParent<PlayerInventory>();
         playerMovement = other.GetComponentInParent<PlayerMovement>();
 
-        if (!IsChestOpen && InteractionUI.Instance != null)
+        if (!IsBlockedByIntro && !IsChestOpen && InteractionUI.Instance != null)
             InteractionUI.Instance.AddNearby(this);
     }
 
