@@ -178,7 +178,7 @@ public sealed class ForestBoundaryDialogue : MonoBehaviour
         RestorePlayerControls();
 
         if (SceneLoader.Instance != null)
-            SceneLoader.Instance.LoadScene(forestSceneName, string.Empty);
+            SceneLoader.Instance.LoadScene(forestSceneName, "Player");
         else
             SceneManager.LoadScene(forestSceneName);
     }
