@@ -244,7 +244,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10ed16ab79a31114a9b9c113d1eec952, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HotbarController
-  hud: {fileID: 0}
+  hud: {fileID: 1906213122}
   inventory: {fileID: 28533158}
   flashlight: {fileID: 28533156}
   selectedScale: 1.15
@@ -455,7 +455,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   wallCheckDistance: 1
-  cameraTransform: {fileID: 0}
+  cameraTransform: {fileID: 102342398}
   hunger: {fileID: 28533157}
   animator: {fileID: 1957559909}
   lanternVisual: {fileID: 635005719}
@@ -6404,7 +6404,7 @@ PrefabInstance:
     - target: {fileID: 3377741699561070212, guid: 845a73b0edd1ac14bb58c4c799d90359, type: 3}
       propertyPath: staminaRing
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 1906213120}
     - target: {fileID: 3377741699561070212, guid: 845a73b0edd1ac14bb58c4c799d90359, type: 3}
       propertyPath: idleTimeToShow
       value: 1
@@ -6657,6 +6657,17 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 1906213129}
   m_SourcePrefab: {fileID: 100100000, guid: 845a73b0edd1ac14bb58c4c799d90359, type: 3}
+--- !u!114 &1906213120 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7020910080548976178, guid: 845a73b0edd1ac14bb58c4c799d90359, type: 3}
+  m_PrefabInstance: {fileID: 1906213119}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
 --- !u!114 &1906213121 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 3993491066048709534, guid: 845a73b0edd1ac14bb58c4c799d90359, type: 3}
@@ -6668,6 +6679,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+--- !u!114 &1906213122 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3377741699561070212, guid: 845a73b0edd1ac14bb58c4c799d90359, type: 3}
+  m_PrefabInstance: {fileID: 1906213119}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a078092bab5f0147ac5eda317cc901d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameplayHUD
 --- !u!1 &1906213127 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 6301913708299773032, guid: 845a73b0edd1ac14bb58c4c799d90359, type: 3}

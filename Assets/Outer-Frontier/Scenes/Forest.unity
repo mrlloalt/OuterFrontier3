@@ -3766,7 +3766,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7c9e4d2a6f1b48a8b3d5e0f9c2a7164b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  question: "Quer voltar \xE0 \xE1rea segura"
+  question: "Quer voltar \xE0 \xE1rea segura?"
   forestSceneName: SampleScene
 --- !u!65 &492273203
 BoxCollider:
