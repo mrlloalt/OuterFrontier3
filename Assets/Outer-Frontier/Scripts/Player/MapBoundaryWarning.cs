@@ -130,11 +130,14 @@ public class MapBoundaryWarning : MonoBehaviour
         RectTransform rect = canvasObject.GetComponent<RectTransform>();
         rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
         rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = new Vector2(0f, 230f);
+        rect.anchoredPosition = new Vector2(0f, -300f);
         rect.sizeDelta = new Vector2(1700f, 180f);
 
         warningText = canvasObject.GetComponent<TextMeshProUGUI>();
-        warningText.font = TMP_Settings.defaultFontAsset;
+        CraftingSceneView dialogueView = FindAnyObjectByType<CraftingSceneView>();
+        warningText.font = dialogueView != null && dialogueView.DialogueFont != null
+            ? dialogueView.DialogueFont
+            : TMP_Settings.defaultFontAsset;
         warningText.fontSize = 42f;
         warningText.fontStyle = FontStyles.Bold;
         warningText.color = new Color(1f, 0.18f, 0.12f, 1f);
